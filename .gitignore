@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Environment files
+.env
+.env.*
+*.env
+
+# Local databases and SQLite sidecars
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+data/
+
+# Calendar files and private feed data
+*.ics
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+
+# Build and test output
+coverage/
+dist/
+test-results/
+playwright-report/
+artifacts/
+tmp/
+.tmp/
+*.tmp
+
+# Screenshots and temporary test artifacts
+screenshots/
+screenshot-*
+*.screenshot.*

@@ -1,0 +1,14 @@
+{
+  "name": "daily-ai-humor-calendar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Daily AI Humor Work Calendar - a comic strip and agenda for the working week.",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  }
+}

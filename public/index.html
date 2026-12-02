@@ -1,0 +1,1021 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Morning Standup — Daily AI Humor Work Calendar</title>
+    <meta
+      name="description"
+      content="A daily AI-humour comic strip and a working calendar in one page. Day, Work Week and Month views with private ICS feeds."
+    />
+    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" sizes="180x180" />
+    <meta name="theme-color" content="#1b1712" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Morning Standup" />
+    <link rel="stylesheet" href="/styles.css?v=18" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to the calendar</a>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-copy">
+          <strong>Morning Standup</strong>
+          <span>Daily AI Humor Work Calendar</span>
+        </span>
+        <span id="offline-ready" class="offline-badge" hidden>Offline Ready</span>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="segmented" role="tablist" aria-label="Calendar view">
+          <button
+            class="seg is-active"
+            id="tab-day"
+            data-view="day"
+            role="tab"
+            aria-selected="true"
+            aria-controls="day-panel"
+            tabindex="0"
+          >
+            Day
+          </button>
+          <button
+            class="seg"
+            id="tab-week"
+            data-view="week"
+            role="tab"
+            aria-selected="false"
+            aria-controls="week-panel"
+            tabindex="-1"
+          >
+            Work Week
+          </button>
+          <button
+            class="seg"
+            id="tab-month"
+            data-view="month"
+            role="tab"
+            aria-selected="false"
+            aria-controls="month-panel"
+            tabindex="-1"
+          >
+            Month
+          </button>
+        </div>
+
+        <div class="datenav">
+          <button id="prev-date" class="nav-btn" aria-label="Previous">‹</button>
+          <button id="today" class="nav-today">Today</button>
+          <button id="next-date" class="nav-btn" aria-label="Next">›</button>
+          <span id="range-label" class="range-label" aria-live="polite"></span>
+        </div>
+
+        <div class="calendar-wrap">
+          <button
+            id="new-event-btn"
+            class="new-event-btn"
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls="event-form-dialog"
+          >
+            <span aria-hidden="true">+</span> New Event
+          </button>
+
+          <button
+            id="calendar-btn"
+            class="calendar-btn"
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls="calendar-dialog"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M8 3v4M16 3v4M3 10h18" />
+            </svg>
+            <span>Calendars</span>
+            <span id="calendar-count" class="calendar-count">0</span>
+          </button>
+        </div>
+
+        <div class="install-wrap">
+          <button
+            id="install-btn"
+            class="install-btn"
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls="install-popover"
+            hidden
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 4v11" />
+              <path d="m7 11 5 5 5-5" />
+              <path d="M5 20h14" />
+            </svg>
+            Install App
+          </button>
+
+          <div
+            id="install-popover"
+            class="install-popover"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="install-popover-title"
+            hidden
+          >
+            <p class="install-popover-eyebrow">Install Morning Standup</p>
+            <h2 id="install-popover-title" class="install-popover-title">
+              Keep the strip on your device
+            </h2>
+            <ol class="install-steps" id="install-steps"></ol>
+            <button id="install-popover-close" class="btn btn-ghost btn-small" type="button">
+              Got it
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="page">
+      <section id="comic-section" class="comic-shell" aria-labelledby="strip-title">
+        <div class="comic-top">
+          <div class="comic-heading">
+            <p class="eyebrow">Hero comic engine · <span id="comic-date">today</span></p>
+            <h1 id="strip-title" class="strip-title">Warming up the punchlines…</h1>
+          </div>
+          <div class="comic-stamp" aria-hidden="true">
+            <span>AI</span><span>HUMOR</span><span>DAILY</span>
+          </div>
+        </div>
+
+        <div
+          class="comic-grid"
+          id="comic-grid"
+          role="group"
+          aria-label="Four-panel comic strip"
+          aria-busy="true"
+        ></div>
+        <p class="sr-only" id="comic-announcer" role="status" aria-live="polite"></p>
+
+        <div class="comic-bottom">
+          <div class="comic-actions">
+            <button id="generate-strip" class="btn btn-primary">
+              Generate Today's Strip
+            </button>
+            <button id="shuffle-strip" class="btn btn-ghost">
+              <span aria-hidden="true">⟲</span> New Joke
+            </button>
+
+            <div class="engine-wrap">
+              <button
+                id="engine-btn"
+                class="engine-pill"
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                aria-controls="engine-popover"
+              >
+                <span class="engine-dot" aria-hidden="true"></span>
+                <span id="engine-label">Offline Deck</span>
+              </button>
+
+              <div
+                id="engine-popover"
+                class="engine-popover"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="engine-popover-title"
+                hidden
+              >
+                <p class="eyebrow">Comic engine</p>
+                <h2 id="engine-popover-title">How strips are made</h2>
+                <p class="muted small">
+                  On-device AI writes strips in this browser with no network calls. The offline
+                  deck always works. A key stays in this browser only.
+                </p>
+
+                <label class="field">
+                  <span>Engine</span>
+                  <select id="engine-mode">
+                    <option value="auto">Automatic — on-device first</option>
+                    <option value="deck">Offline deck only</option>
+                    <option value="api">My OpenAI-compatible key</option>
+                  </select>
+                </label>
+
+                <div class="engine-api" id="engine-api" hidden>
+                  <label class="field">
+                    <span>API base URL</span>
+                    <input
+                      id="engine-base"
+                      type="url"
+                      inputmode="url"
+                      placeholder="https://api.openai.com/v1"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                  </label>
+                  <label class="field">
+                    <span>Model</span>
+                    <input
+                      id="engine-model"
+                      placeholder="gpt-4o-mini"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                  </label>
+                  <label class="field">
+                    <span>API key</span>
+                    <input
+                      id="engine-key"
+                      type="password"
+                      placeholder="sk-…"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                  </label>
+                </div>
+
+                <p class="engine-privacy">
+                  The key is stored only in this browser's localStorage and is sent only to the API
+                  host you choose, never to this app's server. That host must allow browser
+                  requests (CORS).
+                </p>
+                <p class="form-error" id="engine-error" role="alert" hidden></p>
+
+                <div class="engine-actions">
+                  <button id="engine-save" class="btn btn-primary btn-small" type="button">
+                    Save engine
+                  </button>
+                  <button id="engine-clear" class="btn btn-ghost btn-small" type="button">
+                    Clear key
+                  </button>
+                  <button id="engine-close" class="btn btn-ghost btn-small" type="button">
+                    Done
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <p class="comic-status" id="comic-status" role="status" aria-live="polite"></p>
+          </div>
+          <div class="theme-wrap">
+            <p class="theme-label">Themes</p>
+            <div class="theme-row" id="theme-row"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="agenda" aria-labelledby="agenda-title">
+        <div class="section-head">
+          <div class="agenda-heading">
+            <p class="eyebrow" id="agenda-eyebrow">Agenda</p>
+            <h2 id="agenda-title" class="agenda-title">Today's schedule</h2>
+          </div>
+          <div class="agenda-tools">
+            <time id="last-synced" class="last-synced"></time>
+            <span id="agenda-summary" class="muted"></span>
+            <button
+              id="reminders-btn"
+              class="btn btn-outline"
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded="false"
+              aria-controls="reminders-dialog"
+            >
+              Reminders
+              <span id="reminder-indicator" class="reminder-indicator" hidden>On</span>
+            </button>
+            <button
+              id="connect-btn"
+              class="btn btn-outline"
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded="false"
+              aria-controls="calendar-dialog"
+            >Connect Calendars</button>
+          </div>
+        </div>
+
+        <div class="notice" id="demo-notice" hidden>
+          <span class="notice-dot" aria-hidden="true"></span>
+          <p>
+            <strong>Demo Schedule is on.</strong> Sample events stand in until you connect a real
+            calendar.
+          </p>
+          <button id="demo-off-btn" class="link-btn" aria-label="Turn off Demo Schedule">Turn it off</button>
+        </div>
+
+        <p class="notice error-notice" id="load-error" hidden role="alert"></p>
+
+        <div
+          id="up-next"
+          class="up-next"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          hidden
+        >
+          <span class="up-next-kicker">Up next</span>
+          <span id="up-next-time" class="up-next-time"></span>
+          <strong id="up-next-title" class="up-next-title"></strong>
+          <button id="up-next-open" class="btn btn-ghost btn-small" type="button">
+            View details
+          </button>
+        </div>
+
+        <div id="source-strip" class="source-strip"></div>
+
+        <div id="day-panel" class="day-panel" role="tabpanel" aria-labelledby="tab-day">
+          <div id="day-agenda" class="day-agenda"></div>
+        </div>
+
+        <div id="week-panel" class="week-panel" role="tabpanel" aria-labelledby="tab-week" hidden>
+          <div class="scroll-x">
+            <div id="week-grid" class="week-grid"></div>
+          </div>
+        </div>
+
+        <div id="month-panel" class="month-panel" role="tabpanel" aria-labelledby="tab-month" hidden>
+          <div id="month-weekdays" class="month-weekdays"></div>
+          <div id="month-grid" class="month-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>
+        Comics and calendar feeds live on this server. Same day, same featured strip for everyone.
+      </p>
+      <p class="footer-mark">Built for the working week · no accounts, no tracking</p>
+    </footer>
+
+    <dialog id="calendar-dialog" class="sheet" aria-labelledby="calendar-dialog-title" aria-modal="true">
+      <form method="dialog" class="sheet-head">
+        <div>
+          <p class="eyebrow">Private calendar feeds</p>
+          <h2 id="calendar-dialog-title">Connect Calendars</h2>
+        </div>
+        <button class="icon-btn" value="close" aria-label="Close calendar settings">✕</button>
+      </form>
+
+      <div class="sheet-body">
+        <p class="muted">
+          Add as many private <abbr title="iCalendar">.ics</abbr> / WebCal feeds as you need.
+          Feed URLs are fetched by this app's server, so browser CORS rules never block them.
+          Uploaded files are parsed in this browser and stay on this device.
+        </p>
+        <p class="local-storage-note">
+          <strong>You own the setup.</strong> Uploaded calendars, meeting defaults and your colour/type
+          preferences are stored in this browser's <code>localStorage</code>. You can change or remove
+          them here at any time; clearing this site's browser data removes them.
+        </p>
+
+        <div class="provider-tabs" role="tablist" aria-label="Where to find your calendar link">
+          <button
+            type="button"
+            role="tab"
+            id="provider-tab-google"
+            data-provider="google"
+            aria-selected="true"
+            aria-controls="provider-google"
+            tabindex="0"
+          >
+            Google Calendar
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="provider-tab-outlook"
+            data-provider="outlook"
+            aria-selected="false"
+            aria-controls="provider-outlook"
+            tabindex="-1"
+          >
+            Outlook / M365
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="provider-tab-icloud"
+            data-provider="icloud"
+            aria-selected="false"
+            aria-controls="provider-icloud"
+            tabindex="-1"
+          >
+            iCloud / Other
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="provider-tab-upload"
+            data-provider="upload"
+            aria-selected="false"
+            aria-controls="provider-upload"
+            tabindex="-1"
+          >
+            Upload .ics
+          </button>
+        </div>
+
+        <div id="provider-google" class="provider-panel" role="tabpanel" aria-labelledby="provider-tab-google" tabindex="0">
+          <ol class="provider-steps">
+            <li>Open Google Calendar settings and choose the calendar under <em>Settings for my calendars</em>.</li>
+            <li>Scroll to <em>Secret address in iCal format</em>.</li>
+            <li>Copy that address and paste it below. A <code>webcal://</code> link becomes <code>https://</code> automatically.</li>
+          </ol>
+          <a class="provider-link" href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener noreferrer">Open Google Calendar settings ↗</a>
+        </div>
+
+        <div id="provider-outlook" class="provider-panel" role="tabpanel" aria-labelledby="provider-tab-outlook" tabindex="0" hidden>
+          <ol class="provider-steps">
+            <li>Open Outlook calendar settings and choose <em>Shared calendars</em>.</li>
+            <li>Under <em>Publish a calendar</em>, pick the calendar and select <em>ICS</em>.</li>
+            <li>Publish it, copy the ICS link, and paste it below.</li>
+          </ol>
+          <a class="provider-link" href="https://outlook.office.com/calendar/options/calendar/sharedCalendars" target="_blank" rel="noopener noreferrer">Open Outlook calendar settings ↗</a>
+        </div>
+
+        <div id="provider-icloud" class="provider-panel" role="tabpanel" aria-labelledby="provider-tab-icloud" tabindex="0" hidden>
+          <ol class="provider-steps">
+            <li>In iCloud Calendar, click the share icon beside a calendar.</li>
+            <li>Turn on <em>Public Calendar</em> and copy the <code>webcal://</code> address.</li>
+            <li>Paste it below, or use any other <code>https://</code> .ics feed.</li>
+          </ol>
+          <a class="provider-link" href="https://www.icloud.com/calendar/" target="_blank" rel="noopener noreferrer">Open iCloud Calendar ↗</a>
+        </div>
+
+        <div id="provider-upload" class="provider-panel" role="tabpanel" aria-labelledby="provider-tab-upload" tabindex="0" hidden>
+          <ol class="provider-steps">
+            <li>Export any calendar as an <code>.ics</code> file from Apple Calendar, Outlook, Google or another app.</li>
+            <li>Choose the file in the form below.</li>
+            <li>It is parsed in this browser and kept on this device, so it works offline.</li>
+          </ol>
+        </div>
+
+        <form id="feed-form" class="feed-form" novalidate>
+          <label class="field">
+            <span>Label</span>
+            <input
+              id="feed-name"
+              name="name"
+              placeholder="Work"
+              maxlength="80"
+              autocomplete="off"
+              aria-invalid="false"
+            />
+          </label>
+          <fieldset class="field color-field">
+            <legend>Badge colour</legend>
+            <div class="color-row" id="feed-color-row">
+              <label class="color-choice" title="Harbor blue">
+                <input type="radio" name="feed-color" value="#2f5474" checked />
+                <span class="color-swatch" style="--swatch: #2f5474" aria-hidden="true"></span>
+                <span class="sr-only">Harbor blue</span>
+              </label>
+              <label class="color-choice" title="Forest green">
+                <input type="radio" name="feed-color" value="#476237" />
+                <span class="color-swatch" style="--swatch: #476237" aria-hidden="true"></span>
+                <span class="sr-only">Forest green</span>
+              </label>
+              <label class="color-choice" title="Amber">
+                <input type="radio" name="feed-color" value="#8a6212" />
+                <span class="color-swatch" style="--swatch: #8a6212" aria-hidden="true"></span>
+                <span class="sr-only">Amber</span>
+              </label>
+              <label class="color-choice" title="Brick red">
+                <input type="radio" name="feed-color" value="#b23a22" />
+                <span class="color-swatch" style="--swatch: #b23a22" aria-hidden="true"></span>
+                <span class="sr-only">Brick red</span>
+              </label>
+              <label class="color-choice" title="Plum">
+                <input type="radio" name="feed-color" value="#6b4a8a" />
+                <span class="color-swatch" style="--swatch: #6b4a8a" aria-hidden="true"></span>
+                <span class="sr-only">Plum</span>
+              </label>
+              <label class="color-choice" title="Teal">
+                <input type="radio" name="feed-color" value="#1f6f68" />
+                <span class="color-swatch" style="--swatch: #1f6f68" aria-hidden="true"></span>
+                <span class="sr-only">Teal</span>
+              </label>
+            </div>
+          </fieldset>
+          <label class="field field-grow" id="feed-url-field">
+            <span>Calendar feed URL</span>
+            <input
+              id="feed-url"
+              name="url"
+              type="text"
+              inputmode="url"
+              placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"
+              autocomplete="off"
+              spellcheck="false"
+              aria-invalid="false"
+              aria-describedby="feed-form-status"
+            />
+          </label>
+          <label class="field field-grow" id="feed-file-field" hidden>
+            <span>Calendar file (.ics)</span>
+            <input id="ics-file" type="file" accept=".ics,text/calendar" />
+          </label>
+          <label class="field">
+            <span>Type</span>
+            <select id="feed-kind" name="kind">
+              <option value="work">Work</option>
+              <option value="personal">Personal</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-primary" id="feed-submit">Save Feed</button>
+        </form>
+        <p class="feed-form-status" id="feed-form-status" role="status" aria-live="polite">Needs .ics URL</p>
+        <p class="form-error" id="feed-error" role="alert" hidden></p>
+
+        <div class="demo-toggle-row">
+          <label class="switch">
+            <input type="checkbox" id="demo-toggle" role="switch" aria-checked="false" />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span>Show the pre-loaded <strong>Demo Schedule</strong></span>
+          </label>
+          <p class="muted small">
+            Turns the sample agenda on or off. It switches off automatically when your first real
+            calendar is added, and you can switch it back on at any time.
+          </p>
+        </div>
+
+        <div class="feed-list-head">
+          <h3>Connected calendars</h3>
+          <button id="refresh-feeds" class="btn btn-ghost btn-small" type="button">Refresh Now</button>
+        </div>
+        <ul id="feed-list" class="feed-list"></ul>
+        <p class="feed-action-status" id="feed-action-status" role="status" aria-live="polite"></p>
+        <p class="feed-sync-note" id="feed-sync-note" aria-live="polite"></p>
+        <div class="data-reset-row">
+          <button id="clear-all-data" class="btn btn-ghost btn-small btn-danger" type="button">
+            Clear All Local App Data
+          </button>
+          <p id="clear-data-status" class="field-hint" role="status" aria-live="polite">
+            Removes connected calendars and events from this browser and this local server. This
+            cannot be undone.
+          </p>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog
+      id="event-dialog"
+      class="sheet event-sheet"
+      aria-labelledby="event-dialog-title"
+      aria-modal="true"
+    >
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow" id="event-dialog-eyebrow">Event details</p>
+          <h2 id="event-dialog-title">Event</h2>
+        </div>
+        <button
+          id="event-dialog-close"
+          class="icon-btn"
+          type="button"
+          aria-label="Close event details"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="sheet-body event-sheet-body">
+        <div id="event-facts" class="event-facts"></div>
+
+        <section
+          id="event-location-wrap"
+          class="event-section"
+          aria-labelledby="event-location-title"
+          hidden
+        >
+          <h3 id="event-location-title">Location</h3>
+          <p id="event-location" class="event-text"></p>
+        </section>
+
+        <section
+          id="event-links-wrap"
+          class="event-section"
+          aria-labelledby="event-links-title"
+          hidden
+        >
+          <h3 id="event-links-title">Meeting links</h3>
+          <ul id="event-links" class="event-links"></ul>
+          <p id="event-copy-status" class="event-copy-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section
+          id="event-notes-wrap"
+          class="event-section"
+          aria-labelledby="event-notes-title"
+          hidden
+        >
+          <h3 id="event-notes-title">Notes</h3>
+          <p id="event-notes" class="event-text event-notes"></p>
+        </section>
+
+        <div id="event-user-actions" class="event-user-actions" hidden>
+          <button
+            id="event-edit"
+            class="btn btn-primary btn-small"
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls="event-form-dialog"
+          >
+            Edit event
+          </button>
+          <button id="event-download" class="btn btn-ghost btn-small" type="button">
+            Download .ics
+          </button>
+          <button id="event-delete" class="btn btn-ghost btn-small btn-danger" type="button">
+            Delete
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog
+      id="event-form-dialog"
+      class="sheet event-form-sheet"
+      aria-labelledby="event-form-title"
+      aria-modal="true"
+    >
+      <form id="event-form" class="event-form" novalidate>
+        <div class="sheet-head">
+          <div>
+            <p class="eyebrow" id="event-form-eyebrow">My calendar</p>
+            <h2 id="event-form-title">New event</h2>
+          </div>
+          <button
+            id="event-form-close"
+            class="icon-btn"
+            type="button"
+            aria-label="Close event form"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="sheet-body event-form-body">
+          <label class="field">
+            <span>Title / Subject <em aria-hidden="true">*</em></span>
+            <input
+              id="event-form-title-input"
+              name="title"
+              type="text"
+              maxlength="120"
+              autocomplete="off"
+              placeholder="What are you planning?"
+              aria-invalid="false"
+              required
+            />
+          </label>
+
+          <div class="event-form-grid">
+            <label class="field">
+              <span>Date</span>
+              <input id="event-form-date" name="date" type="date" aria-invalid="false" required />
+            </label>
+            <label class="field">
+              <span>Start time</span>
+              <input id="event-form-start" name="start" type="time" step="900" aria-invalid="false" />
+            </label>
+            <label class="field">
+              <span>End time</span>
+              <input id="event-form-end" name="end" type="time" step="900" aria-invalid="false" />
+            </label>
+          </div>
+
+          <div class="event-form-toggles">
+            <label class="switch">
+              <input id="event-form-all-day" type="checkbox" role="switch" aria-checked="false" />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span>All day</span>
+            </label>
+            <label class="switch">
+              <input id="event-form-task" type="checkbox" role="switch" aria-checked="false" />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span>Task</span>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Calendar / Category</span>
+            <input
+              id="event-form-category"
+              name="category"
+              list="event-category-list"
+              maxlength="40"
+              autocomplete="off"
+              value="Work"
+              placeholder="Work, Personal, Focus…"
+            />
+          </label>
+          <datalist id="event-category-list">
+            <option value="Work"></option>
+            <option value="Personal"></option>
+            <option value="Focus"></option>
+            <option value="Meetings"></option>
+          </datalist>
+
+          <fieldset class="event-form-fieldset">
+            <legend>Attendees</legend>
+            <div id="event-form-attendees" class="attendee-chips"></div>
+            <div class="attendee-entry">
+              <input
+                id="event-form-attendee-input"
+                type="email"
+                inputmode="email"
+                autocomplete="email"
+                placeholder="name@example.com"
+                aria-label="Add an attendee email"
+              />
+              <button id="event-form-attendee-add" class="btn btn-ghost btn-small" type="button">
+                Add
+              </button>
+            </div>
+            <p class="field-hint">Press Enter or comma to add an email.</p>
+            <div id="event-form-recent-wrap" class="recent-attendees" hidden>
+              <span>Recent</span>
+              <div id="event-form-recent" class="recent-attendee-list"></div>
+            </div>
+          </fieldset>
+
+          <label class="field">
+            <span>Location</span>
+            <input
+              id="event-form-location"
+              name="location"
+              maxlength="200"
+              autocomplete="off"
+              placeholder="Room, address, or link"
+            />
+          </label>
+
+          <label class="field">
+            <span>Notes / Agenda</span>
+            <textarea
+              id="event-form-notes"
+              name="notes"
+              rows="4"
+              maxlength="8000"
+              placeholder="Context, agenda, or follow-ups…"
+            ></textarea>
+          </label>
+
+          <fieldset class="event-form-fieldset meeting-fieldset">
+            <legend>Meeting</legend>
+            <div class="event-form-grid">
+              <label class="field">
+                <span>Provider</span>
+                <select id="event-form-provider" name="provider">
+                  <option value="none">None</option>
+                  <option value="google">Google Meet</option>
+                  <option value="teams">Microsoft Teams</option>
+                  <option value="zoom">Zoom</option>
+                  <option value="webex">Webex</option>
+                  <option value="goto">GoTo Meeting</option>
+                  <option value="custom">Custom URL</option>
+                </select>
+              </label>
+              <label class="field field-grow">
+                <span>Meeting / room URL</span>
+                <input
+                  id="event-form-meeting-url"
+                  name="meetingUrl"
+                  type="url"
+                  inputmode="url"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="https://…"
+                  aria-invalid="false"
+                  aria-describedby="event-form-meeting-hint event-form-provider-status"
+                />
+              </label>
+            </div>
+            <div class="meeting-status-row">
+              <span
+                id="event-form-provider-status"
+                class="meeting-status is-needs"
+                role="status"
+                aria-live="polite"
+              >Needs Link</span>
+              <span id="event-form-meeting-badge" class="meeting-attached" hidden>
+                Teams link attached
+              </span>
+            </div>
+            <p class="field-hint" id="event-form-meeting-hint">
+              Leave the provider as None for an in-person event.
+            </p>
+            <div class="meeting-link-actions">
+              <button id="event-form-test-link" class="btn btn-ghost btn-small" type="button" disabled>
+                Test Link
+              </button>
+              <a
+                id="event-form-open-provider"
+                class="provider-link"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden
+              >Open Teams ↗</a>
+            </div>
+            <label class="check-row" id="event-form-save-default-wrap" hidden>
+              <input id="event-form-save-default" type="checkbox" role="switch" aria-checked="false" />
+              <span>Save as default for this provider</span>
+            </label>
+            <p class="field-hint">
+              Meeting link defaults are stored only in this browser's
+              <code>localStorage</code> and managed by you. A link attached to an event is saved with
+              that event.
+            </p>
+
+            <details class="meeting-defaults">
+              <summary>Meeting link defaults</summary>
+              <p class="field-hint">
+                Set a default for each provider, then choose <strong>Save &amp; Verify Link</strong>.
+                These stay in this browser's <code>localStorage</code> and you can change or clear them
+                at any time.
+              </p>
+              <div class="meeting-default-list">
+                <div class="meeting-default-row" data-default-provider="google">
+                  <div class="meeting-default-head">
+                    <label for="meeting-default-google">Google Meet</label>
+                    <span class="meeting-status is-needs" id="meeting-default-google-status" data-default-status="google" role="status">Needs Link</span>
+                  </div>
+                  <div class="meeting-default-entry">
+                    <input id="meeting-default-google" type="url" placeholder="https://meet.google.com/…" aria-describedby="meeting-default-google-status" />
+                    <button class="btn btn-ghost btn-small" type="button" data-test-default="google">Test Link</button>
+                  </div>
+                  <p class="meeting-default-detail" data-default-detail="google"></p>
+                </div>
+                <div class="meeting-default-row" data-default-provider="teams">
+                  <div class="meeting-default-head">
+                    <label for="meeting-default-teams">Microsoft Teams</label>
+                    <span class="meeting-status is-needs" id="meeting-default-teams-status" data-default-status="teams" role="status">Needs Link</span>
+                  </div>
+                  <div class="meeting-default-entry">
+                    <input id="meeting-default-teams" type="url" placeholder="https://teams.microsoft.com/… or https://teams.live.com/…" aria-describedby="meeting-default-teams-status" />
+                    <button class="btn btn-ghost btn-small" type="button" data-test-default="teams">Test Link</button>
+                  </div>
+                  <p class="meeting-default-detail" data-default-detail="teams"></p>
+                </div>
+                <div class="meeting-default-row" data-default-provider="zoom">
+                  <div class="meeting-default-head">
+                    <label for="meeting-default-zoom">Zoom</label>
+                    <span class="meeting-status is-needs" id="meeting-default-zoom-status" data-default-status="zoom" role="status">Needs Link</span>
+                  </div>
+                  <div class="meeting-default-entry">
+                    <input id="meeting-default-zoom" type="url" placeholder="https://zoom.us/j/…" aria-describedby="meeting-default-zoom-status" />
+                    <button class="btn btn-ghost btn-small" type="button" data-test-default="zoom">Test Link</button>
+                  </div>
+                  <p class="meeting-default-detail" data-default-detail="zoom"></p>
+                </div>
+                <div class="meeting-default-row" data-default-provider="webex">
+                  <div class="meeting-default-head">
+                    <label for="meeting-default-webex">Webex</label>
+                    <span class="meeting-status is-needs" id="meeting-default-webex-status" data-default-status="webex" role="status">Needs Link</span>
+                  </div>
+                  <div class="meeting-default-entry">
+                    <input id="meeting-default-webex" type="url" placeholder="https://…webex.com/…" aria-describedby="meeting-default-webex-status" />
+                    <button class="btn btn-ghost btn-small" type="button" data-test-default="webex">Test Link</button>
+                  </div>
+                  <p class="meeting-default-detail" data-default-detail="webex"></p>
+                </div>
+                <div class="meeting-default-row" data-default-provider="goto">
+                  <div class="meeting-default-head">
+                    <label for="meeting-default-goto">GoTo Meeting</label>
+                    <span class="meeting-status is-needs" id="meeting-default-goto-status" data-default-status="goto" role="status">Needs Link</span>
+                  </div>
+                  <div class="meeting-default-entry">
+                    <input id="meeting-default-goto" type="url" placeholder="https://meet.goto.com/…" aria-describedby="meeting-default-goto-status" />
+                    <button class="btn btn-ghost btn-small" type="button" data-test-default="goto">Test Link</button>
+                  </div>
+                  <p class="meeting-default-detail" data-default-detail="goto"></p>
+                </div>
+              </div>
+              <div class="meeting-default-actions">
+                <button id="meeting-defaults-save" class="btn btn-primary btn-small" type="button">
+                  Save &amp; Verify Link
+                </button>
+                <span id="meeting-defaults-status" class="field-hint" role="status" aria-live="polite"></span>
+              </div>
+            </details>
+          </fieldset>
+
+          <p id="event-form-error" class="form-error" role="alert" hidden></p>
+
+          <div class="event-form-actions">
+            <button id="event-form-cancel" class="btn btn-ghost" type="button">Cancel</button>
+            <button id="event-form-save" class="btn btn-primary" type="submit">Save event</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog
+      id="reminders-dialog"
+      class="sheet reminder-sheet"
+      aria-labelledby="reminders-title"
+      aria-modal="true"
+    >
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">Browser-owned alerts</p>
+          <h2 id="reminders-title">Event Reminders</h2>
+        </div>
+        <button
+          id="reminders-close"
+          class="icon-btn"
+          type="button"
+          aria-label="Close reminders"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="sheet-body">
+        <p class="muted">
+          Get a native reminder before an event starts. Notifications are sent by this browser or
+          installed app; Morning Standup has no push server and never sends your calendar anywhere.
+        </p>
+
+        <p id="reminder-status" class="reminder-status is-off" role="status" aria-live="polite">
+          Not Enabled · permission needed
+        </p>
+
+        <div class="reminder-actions">
+          <button id="enable-notifications" class="btn btn-primary" type="button">
+            Enable OS Notifications
+          </button>
+          <button id="test-notification" class="btn btn-ghost" type="button">
+            Send Test Notification
+          </button>
+          <button id="disable-reminders" class="btn btn-ghost" type="button" hidden>
+            Turn Off Reminders
+          </button>
+        </div>
+
+        <label class="field">
+          <span>Remind me before start</span>
+          <select id="reminder-lead">
+            <option value="5">5 minutes before</option>
+            <option value="10" selected>10 minutes before</option>
+            <option value="15">15 minutes before</option>
+            <option value="30">30 minutes before</option>
+          </select>
+        </label>
+
+        <p class="field-hint">
+          The in-app <strong>Up Next</strong> banner still works when OS notifications are blocked or
+          unavailable.
+        </p>
+
+        <p class="local-storage-note">
+          <strong>You own this setup.</strong> Reminder settings and fired-alert IDs stay in this
+          browser's <code>localStorage</code>. No account or external push service is involved.
+        </p>
+
+        <p id="reminder-action-status" class="reminder-action-status" role="status" aria-live="polite"></p>
+
+        <p class="field-hint" id="reminder-support-note">
+          On iPhone or iPad, add Morning Standup to your Home Screen first, then enable notifications
+          from this panel.
+        </p>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <script type="module" src="/app.js?v=20"></script>
+  </body>
+</html>
