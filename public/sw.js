@@ -2,11 +2,11 @@
 // comic strip is kept for offline reads, and the agenda falls back to the last
 // answer it saw.
 
-const CACHE = 'morning-standup-v22';
+const CACHE = 'morning-standup-v23';
 const SHELL = [
   '/',
   '/styles.css?v=18',
-  '/app.js?v=20',
+  '/app.js?v=21',
   '/comic-engine.js?v=20',
   '/comic-deck.js',
   '/ics.js',

@@ -889,14 +889,53 @@ async function serveStatic(pathname, req, res) {
   }
 }
 
-function isSameOriginRequest(req) {
-  const origin = req.headers.origin;
-  if (!origin) return true;
+function headerValue(value) {
+  if (Array.isArray(value)) value = value[0];
+  return String(value || '').split(',')[0].trim();
+}
+
+function normalizedOrigin(value) {
   try {
-    return new URL(origin).host === req.headers.host;
+    const parsed = new URL(String(value || ''));
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.origin : '';
   } catch {
-    return false;
+    return '';
   }
+}
+
+function isSameOriginRequest(req) {
+  const rawOrigin = req.headers.origin;
+  if (rawOrigin === undefined || rawOrigin === '') return true;
+  if (Array.isArray(rawOrigin)) return false;
+
+  const origin = normalizedOrigin(rawOrigin);
+  if (!origin) return false;
+
+  const host = headerValue(req.headers.host);
+  const forwardedHost = headerValue(req.headers['x-forwarded-host']);
+  if (!host && !forwardedHost) return false;
+
+  // Some preview proxies rewrite Host without forwarding the public hostname.
+  // Sec-Fetch-Site is set by the browser and is same-origin only when the
+  // request came from this app's own page.
+  if (headerValue(req.headers['sec-fetch-site']) === 'same-origin') return true;
+
+  const socketProto = req.socket && req.socket.encrypted ? 'https' : 'http';
+  const forwardedProto = headerValue(req.headers['x-forwarded-proto']).toLowerCase();
+  const proto = forwardedProto === 'https' || forwardedProto === 'http' ? forwardedProto : socketProto;
+  const expected = new Set();
+
+  for (const candidateHost of [forwardedHost, host]) {
+    if (!candidateHost) continue;
+    expected.add(normalizedOrigin(`${proto}://${candidateHost}`));
+    expected.add(normalizedOrigin(`${socketProto}://${candidateHost}`));
+    // Some reverse proxies set X-Forwarded-Host but omit X-Forwarded-Proto.
+    if (!forwardedProto && candidateHost === forwardedHost) {
+      expected.add(normalizedOrigin(`https://${candidateHost}`));
+    }
+  }
+  expected.delete('');
+  return expected.has(origin);
 }
 
 async function handleApi(req, res, url) {

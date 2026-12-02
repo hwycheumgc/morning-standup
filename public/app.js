@@ -3643,8 +3643,13 @@ function bind() {
       await loadFeeds();
       setFeedFormStatus('Feed saved. Connection status is shown below.', 'ready');
     } catch (error) {
-      setFeedFormStatus('Could not save feed — check the link.', 'invalid');
-      showFeedError(error.message);
+      const detail = error && typeof error.message === 'string' ? error.message.trim() : '';
+      const message =
+        detail && !/failed to fetch|networkerror|load failed/i.test(detail)
+          ? detail
+          : 'Could not reach the server. Check your connection and try again.';
+      setFeedFormStatus(message, 'invalid');
+      showFeedError(message);
     } finally {
       submit.disabled = false;
       submit.textContent = feedSubmitLabel();
