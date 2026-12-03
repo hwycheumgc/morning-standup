@@ -251,6 +251,7 @@
 }
 
 .comic-panel {
+  position: relative;
   min-width: 0;
   margin: 0;
   display: flex;
@@ -261,103 +262,16 @@
   overflow: hidden;
 }
 
-.panel-art {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  background: var(--art);
-  border-bottom: 2.5px solid var(--ink);
-  overflow: hidden;
-}
-
-.panel-art::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background-image: radial-gradient(rgba(27, 23, 18, 0.38) 1px, transparent 1.4px);
-  background-size: 8px 8px;
-  opacity: 0.33;
-  pointer-events: none;
-}
-
-.panel-art > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.panel-bubble {
-  position: absolute;
-  z-index: 3;
-  left: 8px;
-  top: 8px;
-  max-width: 66%;
-  padding: 4px 7px;
-  background: #fbf7ec;
-  color: #1b1712;
-  border: 1.5px solid #241d16;
-  border-radius: 9px;
-  font-size: 10px;
-  line-height: 1.3;
-  font-weight: 600;
-}
-
-.panel-bubble::after {
-  content: "";
-  position: absolute;
-  left: 14px;
-  bottom: -5px;
-  width: 8px;
-  height: 8px;
-  background: #fbf7ec;
-  border-right: 1.5px solid #241d16;
-  border-bottom: 1.5px solid #241d16;
-  transform: rotate(45deg);
-}
-
-.screen-tag {
-  position: absolute;
-  z-index: 3;
-  right: 8px;
-  top: 8px;
-  max-width: 40%;
-  padding: 2px 5px;
-  border-radius: 3px;
-  background: #241d16;
-  color: #fbf7ec;
-  font-family: var(--font-mono);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.panel-sfx {
-  position: absolute;
-  z-index: 3;
-  right: 9px;
-  bottom: 8px;
-  padding: 1px 5px;
-  background: #fbf7ec;
-  border: 1.5px solid #241d16;
-  border-radius: 3px;
-  transform: rotate(-5deg);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  color: #1b1712;
+.comic-panel .scene {
+  border-bottom: 0;
 }
 
 .panel-body {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 9px 12px 12px;
+  padding: 10px 12px 12px;
+  border-top: 2.5px solid var(--ink);
 }
 
 .panel-head {

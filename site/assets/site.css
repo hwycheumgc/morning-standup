@@ -619,42 +619,54 @@ svg {
 
 .mini-art {
   position: relative;
-  aspect-ratio: 16 / 9;
-  background: #e2a08c;
-  border-bottom: 2px solid #1b1712;
+  aspect-ratio: 12 / 7;
+  background: #c9dfef;
   overflow: hidden;
-}
-
-.mini:nth-child(2) .mini-art {
-  background: #d9bc78;
-}
-
-.mini:nth-child(3) .mini-art {
-  background: #a8c2dd;
-}
-
-.mini:nth-child(4) .mini-art {
-  background: #b2cba3;
-}
-
-.mini-art::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(27, 23, 18, 0.32) 1px, transparent 1.4px);
-  background-size: 8px 8px;
-  opacity: 0.4;
-}
-
-.mini-art svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
 }
 
 .mini-body {
   padding: 6px 8px 8px;
+  border-top: 2px solid #1b1712;
+}
+
+/* Compact versions of the engine's in-panel inserts for the small cover panels. */
+
+.cover .panel-inserts {
+  padding: 7px 8px;
+  gap: 4px;
+}
+
+.cover .panel-bubble {
+  max-width: 64%;
+  padding: 3px 6px 4px;
+  border-width: 1.6px;
+  border-radius: 8px 8px 8px 2px;
+  font-size: 8.5px;
+  line-height: 1.18;
+  box-shadow: 1px 1px 0 #1b1712;
+}
+
+.cover .panel-bubble::after {
+  left: 10px;
+  bottom: -6px;
+  width: 9px;
+  height: 7px;
+  border-left-width: 1.6px;
+  border-bottom-width: 1.6px;
+}
+
+.cover .panel-screentag {
+  padding: 2px 4px;
+  border-width: 1.4px;
+  font-size: 6.5px;
+  letter-spacing: 0.05em;
+}
+
+.cover .panel-sfx {
+  padding: 1px 4px 2px;
+  border-width: 1.6px;
+  font-size: 8.5px;
+  box-shadow: 1px 1px 0 #1b1712;
 }
 
 .mini-head {

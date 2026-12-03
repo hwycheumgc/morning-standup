@@ -11,6 +11,7 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="assets/site.css" />
+    <link rel="stylesheet" href="assets/comic.css" />
     <script src="assets/site.js"></script>
   </head>
   <body>
@@ -205,7 +206,7 @@
 
               </div>
               <figcaption class="cover-caption" id="cover-caption">
-                Sample four-panel strip · drawn with local SVG, no image requests
+                The bundled deck strip, drawn by the app’s own SVG comic engine — no image requests
               </figcaption>
             </figure>
           </div>
@@ -420,5 +421,8 @@
         </p>
       </div>
     </footer>
+
+    <script src="assets/comic-engine.js" defer></script>
+    <script src="assets/hero.js" defer></script>
   </body>
 </html>

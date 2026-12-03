@@ -214,111 +214,40 @@
     });
   }
 
-  function sceneSvg(scene) {
-    var ink = "#241d16";
-    var paper = "#fbf7ec";
-    var body = "";
-
-    switch (scene) {
-      case "terminal":
-        body =
-          '<rect x="20" y="15" width="120" height="58" rx="5" fill="' + paper + '" stroke="' + ink + '" stroke-width="3"/>' +
-          '<path d="M20 28h120" stroke="' + ink + '" stroke-width="3"/>' +
-          '<circle cx="29" cy="21.5" r="2" fill="' + ink + '"/><circle cx="37" cy="21.5" r="2" fill="' + ink + '"/>' +
-          '<path d="M32 40h26M32 48h52M32 56h36" stroke="' + ink + '" stroke-width="2.6" stroke-linecap="round"/>' +
-          '<rect x="100" y="53" width="12" height="3.4" rx="1" fill="' + ink + '"/>' +
-          '<path d="M60 73v8M100 73v8M50 82h60" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/>';
-        break;
-      case "stack":
-        body =
-          '<rect x="30" y="14" width="82" height="48" rx="4" fill="' + paper + '" stroke="' + ink + '" stroke-width="3"/>' +
-          '<path d="M40 26h30M40 34h48M40 42h36" stroke="' + ink + '" stroke-width="2.4" stroke-linecap="round"/>' +
-          '<rect x="46" y="28" width="82" height="48" rx="4" fill="' + paper + '" stroke="' + ink + '" stroke-width="3"/>' +
-          '<path d="M56 40h30M56 48h48" stroke="' + ink + '" stroke-width="2.4" stroke-linecap="round"/>' +
-          '<rect x="62" y="42" width="76" height="34" rx="4" fill="' + paper + '" stroke="' + ink + '" stroke-width="3"/>' +
-          '<path d="M72 52h32M72 60h40" stroke="' + ink + '" stroke-width="2.4" stroke-linecap="round"/>';
-        break;
-      case "coding":
-        body =
-          '<rect x="16" y="20" width="78" height="50" rx="4" fill="' + paper + '" stroke="' + ink + '" stroke-width="3"/>' +
-          '<path d="M27 33h20M27 41h34M27 49h26M27 57h18" stroke="' + ink + '" stroke-width="2.4" stroke-linecap="round"/>' +
-          '<circle cx="118" cy="39" r="14" fill="' + paper + '" stroke="' + ink + '" stroke-width="3"/>' +
-          '<path d="M110 36c1-6 14-7 16 0" stroke="' + ink + '" stroke-width="3" stroke-linecap="round" fill="none"/>' +
-          '<path d="M106 70c1-12 7-18 12-18s11 6 12 18" fill="' + paper + '" stroke="' + ink + '" stroke-width="3"/>' +
-          '<path d="M96 70h48" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/>';
-        break;
-      case "clock":
-        body =
-          '<circle cx="80" cy="45" r="28" fill="' + paper + '" stroke="' + ink + '" stroke-width="3.4"/>' +
-          '<path d="M80 45V28M80 45l12 8" stroke="' + ink + '" stroke-width="3.4" stroke-linecap="round"/>' +
-          '<path d="M80 10v5M80 75v5M45 45h5M110 45h5" stroke="' + ink + '" stroke-width="2.6" stroke-linecap="round"/>' +
-          '<path d="M20 78h120" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/>';
-        break;
-      case "calendar":
-        body =
-          '<rect x="35" y="16" width="90" height="62" rx="5" fill="' + paper + '" stroke="' + ink + '" stroke-width="3"/>' +
-          '<path d="M35 32h90" stroke="' + ink + '" stroke-width="3"/>' +
-          '<path d="M54 10v12M106 10v12" stroke="' + ink + '" stroke-width="3.4" stroke-linecap="round"/>' +
-          '<rect x="45" y="40" width="16" height="11" rx="2" fill="' + ink + '"/>' +
-          '<rect x="72" y="40" width="16" height="11" rx="2" fill="none" stroke="' + ink + '" stroke-width="2"/>' +
-          '<rect x="99" y="40" width="16" height="11" rx="2" fill="none" stroke="' + ink + '" stroke-width="2"/>' +
-          '<rect x="45" y="58" width="16" height="11" rx="2" fill="none" stroke="' + ink + '" stroke-width="2"/>' +
-          '<rect x="72" y="58" width="16" height="11" rx="2" fill="none" stroke="' + ink + '" stroke-width="2"/>' +
-          '<rect x="99" y="58" width="16" height="11" rx="2" fill="' + ink + '"/>';
-        break;
-      case "coffee-mug":
-        body =
-          '<path d="M50 32h45v30a12 12 0 0 1-12 12H62a12 12 0 0 1-12-12z" fill="' + paper + '" stroke="' + ink + '" stroke-width="3"/>' +
-          '<path d="M95 40h8a8 8 0 0 1 0 16h-8" fill="none" stroke="' + ink + '" stroke-width="3"/>' +
-          '<path d="M60 24c-3-4 3-6 0-10M74 24c-3-4 3-6 0-10M88 24c-3-4 3-6 0-10" stroke="' + ink + '" stroke-width="2.6" stroke-linecap="round" fill="none"/>' +
-          '<path d="M36 80h88" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/>';
-        break;
-      case "head-in-hands":
-        body =
-          '<circle cx="80" cy="34" r="19" fill="' + paper + '" stroke="' + ink + '" stroke-width="3"/>' +
-          '<path d="M62 30c2-10 34-12 36 0" stroke="' + ink + '" stroke-width="3" stroke-linecap="round" fill="none"/>' +
-          '<path d="M60 58c-6 0-11 5-11 11M100 58c6 0 11 5 11 11" stroke="' + ink + '" stroke-width="3" stroke-linecap="round" fill="none"/>' +
-          '<path d="M40 80h80" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/>';
-        break;
-      case "agent":
-        body =
-          '<rect x="46" y="26" width="68" height="44" rx="9" fill="' + paper + '" stroke="' + ink + '" stroke-width="3"/>' +
-          '<path d="M80 26v-7" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/>' +
-          '<circle cx="80" cy="16" r="3" fill="' + ink + '"/>' +
-          '<circle cx="68" cy="43" r="4.5" fill="' + ink + '"/><circle cx="92" cy="43" r="4.5" fill="' + ink + '"/>' +
-          '<path d="M68 58h24" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/>' +
-          '<path d="M58 70v8M102 70v8" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/>';
-        break;
-      default:
-        body = '<circle cx="80" cy="45" r="22" fill="' + paper + '" stroke="' + ink + '" stroke-width="3"/>';
-    }
-
-    return '<svg viewBox="0 0 160 90" aria-hidden="true" focusable="false">' + body + "</svg>";
-  }
-
-  function panelNode(panel) {
+  function panelNode(panel, index) {
     var figure = document.createElement("figure");
     figure.className = "comic-panel";
     figure.setAttribute("data-side", panel.side);
+    figure.setAttribute("data-tone", String(index));
+    figure.setAttribute("role", "group");
+    figure.setAttribute(
+      "aria-label",
+      "Panel " + (index + 1) + " of 4, " + (panel.side === "after" ? "After AI" : "Before AI")
+    );
 
     var art = document.createElement("div");
-    art.className = "panel-art";
-    art.innerHTML = sceneSvg(panel.scene);
+    art.className = "scene";
+    art.setAttribute("aria-hidden", "true");
+    art.innerHTML = window.MorningStandupComic.sceneSvg(panel.scene, index);
 
-    var bubble = document.createElement("span");
+    var inserts = document.createElement("div");
+    inserts.className = "panel-inserts";
+
+    var bubble = document.createElement("p");
     bubble.className = "panel-bubble";
     bubble.textContent = panel.bubble;
-    art.appendChild(bubble);
+    inserts.appendChild(bubble);
 
-    var tag = document.createElement("span");
-    tag.className = "screen-tag";
+    var tag = document.createElement("p");
+    tag.className = "panel-screentag";
     tag.textContent = panel.tag;
-    art.appendChild(tag);
+    inserts.appendChild(tag);
 
-    var sfx = document.createElement("span");
+    var sfx = document.createElement("p");
     sfx.className = "panel-sfx";
+    sfx.setAttribute("aria-hidden", "true");
     sfx.textContent = panel.sfx;
-    art.appendChild(sfx);
+    inserts.appendChild(sfx);
 
     var body = document.createElement("figcaption");
     body.className = "panel-body";
@@ -346,6 +275,7 @@
     body.appendChild(title);
     body.appendChild(caption);
     figure.appendChild(art);
+    figure.appendChild(inserts);
     figure.appendChild(body);
     return figure;
   }
