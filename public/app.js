@@ -1,13 +1,39 @@
-import { THEMES, findTheme, dailySet, stripFromSet } from './comic-deck.js';
+import { THEMES, findTheme, dailySet, randomSet, stripFromSet } from './comic-deck.js';
 import { parseICS, expandEvents, extractMeetingLinks } from './ics.js';
+import { demoEvents } from './demo.js';
 import {
+  SCENES,
   sceneSvg,
   readEnginePrefs,
   writeEnginePrefs,
   engineLabel,
   onDeviceAvailability,
   generateStrip as generateLocalStrip,
-} from './comic-engine.js?v=20';
+} from './comic-engine.js';
+import {
+  SCHEMA_VERSION,
+  initDatabase,
+  getSetting,
+  putSetting,
+  getSettings,
+  listUserEvents,
+  getUserEvent,
+  putUserEvent,
+  deleteUserEvent as deleteUserEventRecord,
+  listLocalCalendars,
+  replaceLocalCalendars,
+  listFeeds,
+  getFeed,
+  findFeedByUrl,
+  putFeed,
+  deleteFeed,
+  getComic,
+  putComic,
+  resetAll,
+  exportBackup,
+  importBackup,
+  requestPersistence,
+} from './db.js';
 
 const HOUR_START = 7;
 const HOUR_END = 20;
@@ -143,6 +169,15 @@ const els = {
   feedActionStatus: el('feed-action-status'),
   feedList: el('feed-list'),
   feedSyncNote: el('feed-sync-note'),
+  feedIssues: el('feed-issues'),
+  backupExport: el('export-backup'),
+  backupImport: el('import-backup'),
+  backupFile: el('import-backup-file'),
+  backupStatus: el('backup-status'),
+  corsProxy: el('cors-proxy-url'),
+  corsProxySave: el('cors-proxy-save'),
+  corsProxyClear: el('cors-proxy-clear'),
+  corsProxyStatus: el('cors-proxy-status'),
   clearAllData: el('clear-all-data'),
   clearDataStatus: el('clear-data-status'),
   demoToggle: el('demo-toggle'),
@@ -256,6 +291,9 @@ const state = {
   offline: false,
   eventDialogKey: null,
   reminderPrefs: readReminderPrefs(),
+  feedIssues: [],
+  storagePersisted: 'unknown',
+  migrationNote: '',
 };
 
 /* ---------- date helpers ---------- */
@@ -451,17 +489,13 @@ function readLocalCalendars() {
   }
 }
 
+// Uploaded .ics text lives only in IndexedDB now: that removes the ~5 MB
+// localStorage quota that capped how many calendars v1.0.2 could hold.
 function saveLocalCalendars(list) {
   state.localCalendars = list;
-  try {
-    if (list.length) {
-      window.localStorage.setItem(LOCAL_CALENDARS_KEY, JSON.stringify(list));
-    } else {
-      window.localStorage.removeItem(LOCAL_CALENDARS_KEY);
-    }
-  } catch {
-    // Storage can fill up; the calendars already on screen keep working.
-  }
+  void replaceLocalCalendars(state.localCalendars).catch(() => {
+    // IndexedDB keeps the previous copy if this write is refused.
+  });
   updateCalendarCount();
 }
 
@@ -1147,23 +1181,574 @@ function eventInRange(event, from, to) {
   return start <= to && end >= from;
 }
 
-/* ---------- api ---------- */
+/* ---------- local API (replaces the v1.0.2 Node server) ---------- */
 
-async function api(path, options = {}) {
-  const response = await fetch(path, {
-    headers: { 'content-type': 'application/json' },
-    ...options,
-  });
-  const text = await response.text().catch(() => '');
-  const data = safeJsonParse(text, {});
-  if (!response.ok) {
-    const message =
-      data && typeof data === 'object' && typeof data.error === 'string'
-        ? data.error
-        : 'Something went wrong. Try again.';
-    throw new Error(message);
+const FEED_TTL_MS = 10 * 60 * 1000;
+const FEED_MAX_BYTES = 2 * 1024 * 1024;
+const FEED_TIMEOUT_MS = 8000;
+const SCENE_SET = new Set(SCENES);
+const MAX_STRIP_TEXT = {
+  title: 100,
+  panelTitle: 90,
+  caption: 160,
+  bubble: 42,
+  screenTag: 16,
+  sfx: 16,
+  setId: 60,
+};
+
+class FeedFetchError extends Error {
+  constructor(kind, message) {
+    super(message);
+    this.name = 'FeedFetchError';
+    this.kind = kind;
   }
-  return data;
+}
+
+function dedupeById(list) {
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const key = item.id == null ? `row-${out.length}` : String(item.id);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
+}
+
+function serializeFeed(feed) {
+  let host = 'calendar feed';
+  try {
+    host = new URL(feed.url).hostname.replace(/^www\./, '');
+  } catch {
+    // Keep the neutral label for malformed legacy rows.
+  }
+  return {
+    id: feed.id,
+    name: feed.name,
+    kind: feed.kind,
+    host,
+    color: normalizeColor(feed.color),
+    enabled: feed.enabled !== false,
+    lastSynced: feed.lastSynced || '',
+    addedAt: feed.addedAt || '',
+  };
+}
+
+function guessFeedName(parsed) {
+  const host = parsed.hostname.replace(/^www\./, '');
+  if (/google/i.test(host)) return 'Google Calendar';
+  if (/outlook|office365|live\.com/i.test(host)) return 'Outlook calendar';
+  return host;
+}
+
+async function publicSettings() {
+  const settings = await getSettings();
+  return {
+    demo: settings.demo !== false,
+    corsProxy: typeof settings.corsProxy === 'string' ? settings.corsProxy : '',
+    migratedFromV1: settings.migratedFromV1 === true,
+    schemaVersion: SCHEMA_VERSION,
+  };
+}
+
+async function readCorsProxy() {
+  const value = await getSetting('corsProxy');
+  return typeof value === 'string' && /^https:\/\//i.test(value) ? value : '';
+}
+
+function applyCorsProxy(proxy, target) {
+  if (!proxy) return target;
+  if (proxy.includes('{url}')) return proxy.replace('{url}', encodeURIComponent(target));
+  return `${proxy}${encodeURIComponent(target)}`;
+}
+
+// Feed fetching happens in the browser now. CORS failures are surfaced so the
+// user can upload the .ics file or configure a proxy instead of seeing nothing.
+async function fetchFeedIcs(rawUrl) {
+  let target;
+  try {
+    target = new URL(String(rawUrl || '')).toString();
+  } catch {
+    throw new FeedFetchError('url', 'That calendar URL is not valid.');
+  }
+  if (!/^https:/i.test(target)) {
+    throw new FeedFetchError('url', 'Calendar feeds must use https://.');
+  }
+
+  const proxy = await readCorsProxy();
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), FEED_TIMEOUT_MS);
+  let response;
+  try {
+    response = await fetch(applyCorsProxy(proxy, target), {
+      mode: 'cors',
+      credentials: 'omit',
+      redirect: 'follow',
+      signal: controller.signal,
+      headers: { accept: 'text/calendar, text/plain;q=0.9, */*;q=0.8' },
+    });
+  } catch (error) {
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    throw new FeedFetchError(
+      offline ? 'offline' : 'cors',
+      offline
+        ? 'You are offline. The last saved copy of this calendar is shown.'
+        : 'This browser could not read that calendar directly because the host blocked the request (CORS).'
+    );
+  } finally {
+    window.clearTimeout(timer);
+  }
+
+  if (!response.ok) {
+    throw new FeedFetchError('http', `The calendar answered with HTTP ${response.status}.`);
+  }
+  const declared = Number(response.headers.get('content-length') || 0);
+  if (Number.isFinite(declared) && declared > FEED_MAX_BYTES) {
+    throw new FeedFetchError(
+      'size',
+      'That calendar is larger than 2 MB. Upload a smaller .ics export instead.'
+    );
+  }
+  let text = '';
+  try {
+    text = await response.text();
+  } catch {
+    throw new FeedFetchError('cors', 'The calendar response could not be read.');
+  }
+  if (text.length > FEED_MAX_BYTES) {
+    throw new FeedFetchError(
+      'size',
+      'That calendar is larger than 2 MB. Upload a smaller .ics export instead.'
+    );
+  }
+  if (!/BEGIN:(VCALENDAR|VEVENT)/i.test(text)) {
+    throw new FeedFetchError('format', 'That URL did not return an iCalendar feed.');
+  }
+  return { text, at: new Date().toISOString() };
+}
+
+function sanitizeStripPayload(raw, date) {
+  if (!raw || typeof raw !== 'object') return null;
+  const title = cleanUserText(raw.title, MAX_STRIP_TEXT.title);
+  if (!title || !Array.isArray(raw.panels) || raw.panels.length !== 4) return null;
+
+  const panels = [];
+  let before = 0;
+  let after = 0;
+  for (const panel of raw.panels) {
+    if (!panel || typeof panel !== 'object') return null;
+    const side =
+      panel.side === 'before' ? 'before' : panel.side === 'after' ? 'after' : null;
+    if (!side) return null;
+    const panelTitle = cleanUserText(panel.title, MAX_STRIP_TEXT.panelTitle);
+    const caption = cleanUserText(panel.caption, MAX_STRIP_TEXT.caption);
+    if (!panelTitle || !caption) return null;
+    const scene = SCENE_SET.has(panel.scene) ? panel.scene : 'coding';
+    const stamp = /^\d{2}:\d{2}$/.test(String(panel.stamp || '')) ? panel.stamp : '09:00';
+    if (side === 'before') before += 1;
+    else after += 1;
+    panels.push({
+      side,
+      scene,
+      stamp,
+      title: panelTitle,
+      caption,
+      bubble: cleanUserText(panel.bubble, MAX_STRIP_TEXT.bubble),
+      screenTag: cleanUserText(panel.screenTag, MAX_STRIP_TEXT.screenTag),
+      sfx: cleanUserText(panel.sfx, MAX_STRIP_TEXT.sfx),
+    });
+  }
+  if (before !== 2 || after !== 2) return null;
+
+  const theme = findTheme(raw.theme) || THEMES[0];
+  return {
+    date,
+    setId: cleanUserText(raw.setId, MAX_STRIP_TEXT.setId) || 'generated',
+    theme: theme.id,
+    themeLabel: theme.label,
+    accent: theme.accent,
+    title,
+    panels: [
+      ...panels.filter((panel) => panel.side === 'before'),
+      ...panels.filter((panel) => panel.side === 'after'),
+    ],
+    saved: true,
+    generatedAt: new Date().toISOString(),
+  };
+}
+
+async function saveComicRecord(strip) {
+  await putComic({
+    date: strip.date,
+    payload: strip,
+    theme: strip.theme,
+    setId: strip.setId,
+    createdAt: strip.generatedAt || new Date().toISOString(),
+  });
+  return strip;
+}
+
+async function buildLocalSchedule({ from, to, tz, force }) {
+  const settings = await getSettings();
+  const demoOn = settings.demo !== false;
+  const events = [];
+  const sources = [];
+  const feedIssues = [];
+
+  if (demoOn) {
+    const demo = demoEvents(from, to).map((event) => ({
+      ...event,
+      color: event.color || (event.kind === 'personal' ? FEED_COLORS[1] : FEED_COLORS[0]),
+      calendar: event.calendar || 'Demo Schedule',
+    }));
+    events.push(...demo);
+    sources.push({
+      id: 'demo',
+      name: 'Demo Schedule',
+      kind: 'demo',
+      status: 'ok',
+      count: demo.length,
+      color: FEED_COLORS[2],
+      detail: 'Pre-loaded sample agenda',
+    });
+  }
+
+  const localCalendars = (await listLocalCalendars()).filter(
+    (calendar) => calendar.enabled !== false
+  );
+  for (const calendar of localCalendars) {
+    let occurrences = [];
+    try {
+      occurrences = expandEvents(parseICS(calendar.text), { from, to, tz });
+    } catch {
+      occurrences = [];
+    }
+    const color = normalizeColor(calendar.color);
+    for (const occurrence of occurrences) {
+      events.push({
+        ...occurrence,
+        calendar: calendar.name,
+        kind: calendar.kind,
+        color,
+        source: 'upload',
+        feedId: calendar.id,
+      });
+    }
+    sources.push({
+      id: calendar.id,
+      name: calendar.name,
+      kind: calendar.kind,
+      status: 'ok',
+      count: occurrences.length,
+      color,
+      detail: 'Uploaded .ics · stored on this device',
+    });
+  }
+
+  const feeds = (await listFeeds()).filter((feed) => feed.enabled !== false);
+  for (const feed of feeds) {
+    const cached = typeof feed.cachedIcs === 'string' ? feed.cachedIcs : '';
+    const age = Date.now() - Date.parse(feed.lastSynced || '');
+    const stale = !Number.isFinite(age) || age > FEED_TTL_MS || !cached;
+    let text = cached;
+    let error = '';
+
+    if (force || stale) {
+      try {
+        const result = await fetchFeedIcs(feed.url);
+        text = result.text;
+        feed.cachedIcs = result.text;
+        feed.lastSynced = result.at;
+        await putFeed(feed);
+      } catch (fetchError) {
+        error =
+          fetchError && fetchError.message
+            ? fetchError.message
+            : 'This calendar could not be read.';
+        feedIssues.push({
+          id: feed.id,
+          name: feed.name,
+          kind: fetchError instanceof FeedFetchError ? fetchError.kind : 'other',
+          message: error,
+        });
+      }
+    }
+
+    let occurrences = [];
+    if (text) {
+      try {
+        occurrences = expandEvents(parseICS(text), { from, to, tz });
+      } catch {
+        occurrences = [];
+      }
+    }
+    const color = normalizeColor(feed.color);
+    for (const occurrence of occurrences) {
+      events.push({
+        ...occurrence,
+        calendar: feed.name,
+        kind: feed.kind,
+        color,
+        source: 'ics',
+        feedId: feed.id,
+      });
+    }
+    sources.push({
+      id: feed.id,
+      name: feed.name,
+      kind: feed.kind,
+      status: error && !text ? 'error' : 'ok',
+      count: occurrences.length,
+      color,
+      lastSynced: feed.lastSynced || '',
+      detail:
+        error && text
+          ? `Cached copy · last synced ${
+              feed.lastSynced ? new Date(feed.lastSynced).toLocaleString() : 'earlier'
+            }`
+          : `${occurrences.length} events in this range`,
+      error: error && !text ? error : '',
+    });
+  }
+
+  const userEvents = (await listUserEvents()).filter((event) => eventInRange(event, from, to));
+  for (const event of userEvents) events.push(event);
+  if (userEvents.length) {
+    sources.push({
+      id: 'user-events',
+      name: 'My events',
+      kind: 'work',
+      status: 'ok',
+      count: userEvents.length,
+      color: FEED_COLORS[4],
+      detail: 'Created on this device',
+    });
+  }
+
+  events.sort((a, b) => {
+    if (Boolean(a.allDay) !== Boolean(b.allDay)) return a.allDay ? -1 : 1;
+    return String(a.start).localeCompare(String(b.start));
+  });
+
+  return { from, to, events, sources, demo: demoOn, syncedAt: new Date().toISOString(), feedIssues };
+}
+
+// A drop-in replacement for the v1 fetch helper. The call sites keep using
+// "/api/..." paths, but everything below resolves against IndexedDB.
+async function api(path, options = {}) {
+  const method = String(options.method || 'GET').toUpperCase();
+  let body = {};
+  if (options.body) {
+    try {
+      body = JSON.parse(options.body);
+    } catch {
+      throw new Error('Request body must be JSON');
+    }
+  }
+  const url = new URL(path, window.location.origin);
+  const pathname = url.pathname;
+  const search = url.searchParams;
+
+  if (pathname === '/api/health') return { ok: true, time: new Date().toISOString() };
+
+  if (pathname === '/api/settings') {
+    if (method === 'GET') return { settings: await publicSettings() };
+    if (method === 'POST') {
+      if (typeof body.demo !== 'boolean') throw new Error('demo must be true or false');
+      await putSetting('demo', body.demo);
+      return { settings: await publicSettings() };
+    }
+  }
+
+  if (pathname === '/api/reset' && method === 'POST') {
+    if (body.confirm !== true) {
+      throw new Error('Confirm that you want to clear all local data');
+    }
+    await resetAll();
+    state.feedIssues = [];
+    return { reset: true, settings: await publicSettings() };
+  }
+
+  if (pathname === '/api/user-events') {
+    if (method === 'GET') return { events: await listUserEvents() };
+    if (method === 'POST') {
+      const event = normalizeUserEvent(body);
+      if (!event) throw new Error('That event could not be saved');
+      if (await getUserEvent(event.id)) throw new Error('That event already exists');
+      await putUserEvent(event);
+      return { event };
+    }
+  }
+
+  const userEventMatch = /^\/api\/user-events\/([^/]+)$/.exec(pathname);
+  if (userEventMatch) {
+    const id = decodeURIComponent(userEventMatch[1]);
+    const existing = await getUserEvent(id);
+    if (!existing) throw new Error('Event not found');
+    if (method === 'DELETE') {
+      await deleteUserEventRecord(id);
+      return { deleted: true, id };
+    }
+    if (method === 'PATCH') {
+      const event = normalizeUserEvent({ ...body, id, createdAt: existing.createdAt });
+      if (!event) throw new Error('That event could not be saved');
+      await putUserEvent(event);
+      return { event };
+    }
+  }
+
+  if (pathname === '/api/feeds') {
+    if (method === 'GET') {
+      return { feeds: (await listFeeds()).map(serializeFeed), settings: await publicSettings() };
+    }
+    if (method === 'POST') {
+      const rawUrl = String(body.url || '').trim().replace(/^webcal:\/\//i, 'https:');
+      if (!rawUrl) throw new Error('Paste a calendar feed URL first');
+      if (/^http:\/\//i.test(rawUrl)) {
+        throw new Error('Calendar feeds must use https://; http:// is not allowed');
+      }
+      let parsed;
+      try {
+        parsed = new URL(rawUrl);
+      } catch {
+        throw new Error('That does not look like a valid calendar URL');
+      }
+      if (parsed.protocol !== 'https:') throw new Error('Calendar feeds must use https://');
+      const normalizedUrl = parsed.toString();
+      if (await findFeedByUrl(normalizedUrl)) {
+        throw new Error('That calendar is already connected');
+      }
+      const feed = {
+        id: `feed-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: cleanUserText(body.name, 80) || guessFeedName(parsed),
+        url: normalizedUrl,
+        kind: body.kind === 'personal' ? 'personal' : 'work',
+        color: normalizeColor(body.color),
+        enabled: true,
+        lastSynced: '',
+        cachedIcs: '',
+        addedAt: new Date().toISOString(),
+      };
+      await putFeed(feed);
+      const feeds = (await listFeeds()).map(serializeFeed);
+      if (feeds.length === 1) {
+        const settings = await getSettings();
+        if (settings.demo !== false) await putSetting('demo', false);
+      }
+      return { feed: serializeFeed(feed), feeds, settings: await publicSettings() };
+    }
+  }
+
+  const feedMatch = /^\/api\/feeds\/([^/]+)$/.exec(pathname);
+  if (feedMatch) {
+    const id = decodeURIComponent(feedMatch[1]);
+    const feed = await getFeed(id);
+    if (!feed) throw new Error('Feed not found');
+    if (method === 'PATCH') {
+      if (typeof body.enabled === 'boolean') feed.enabled = body.enabled;
+      if (typeof body.color === 'string') feed.color = normalizeColor(body.color);
+      if (typeof body.name === 'string' && body.name.trim()) {
+        feed.name = body.name.trim().slice(0, 80);
+      }
+      if (body.kind === 'work' || body.kind === 'personal') feed.kind = body.kind;
+      await putFeed(feed);
+      return {
+        feed: serializeFeed(feed),
+        feeds: (await listFeeds()).map(serializeFeed),
+        settings: await publicSettings(),
+      };
+    }
+    if (method === 'DELETE') {
+      await deleteFeed(id);
+      state.feedIssues = state.feedIssues.filter((issue) => issue.id !== id);
+      return { feeds: (await listFeeds()).map(serializeFeed) };
+    }
+  }
+
+  const refreshMatch = /^\/api\/feeds\/([^/]+)\/refresh$/.exec(pathname);
+  if (refreshMatch && method === 'POST') {
+    const id = decodeURIComponent(refreshMatch[1]);
+    const feed = await getFeed(id);
+    if (!feed) throw new Error('Feed not found');
+    const syncedAt = new Date().toISOString();
+    try {
+      const result = await fetchFeedIcs(feed.url);
+      feed.cachedIcs = result.text;
+      feed.lastSynced = result.at;
+      await putFeed(feed);
+      state.feedIssues = state.feedIssues.filter((issue) => issue.id !== id);
+      return {
+        refreshed: true,
+        error: '',
+        syncedAt: result.at,
+        feed: serializeFeed(feed),
+        feeds: (await listFeeds()).map(serializeFeed),
+      };
+    } catch (error) {
+      const message = error && error.message ? error.message : 'Could not read that calendar.';
+      state.feedIssues = [
+        ...state.feedIssues.filter((issue) => issue.id !== id),
+        { id, name: feed.name, kind: error instanceof FeedFetchError ? error.kind : 'other', message },
+      ];
+      return {
+        refreshed: false,
+        error: message,
+        syncedAt,
+        feed: serializeFeed(feed),
+        feeds: (await listFeeds()).map(serializeFeed),
+      };
+    }
+  }
+
+  if (pathname === '/api/events' && method === 'GET') {
+    const requestedFrom = search.get('from') || '';
+    const requestedTo = search.get('to') || '';
+    const from = /^\d{4}-\d{2}-\d{2}$/.test(requestedFrom) ? requestedFrom : todayKey();
+    const to = /^\d{4}-\d{2}-\d{2}$/.test(requestedTo) ? requestedTo : from;
+    return buildLocalSchedule({
+      from,
+      to,
+      tz: search.get('tz') || '',
+      force: search.get('refresh') === '1',
+    });
+  }
+
+  if (pathname === '/api/strip' && method === 'GET') {
+    const requested = search.get('date') || '';
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : todayKey();
+    const stored = await getComic(date);
+    if (stored && stored.payload && typeof stored.payload === 'object') {
+      return { strip: { ...stored.payload, saved: true }, themes: THEMES };
+    }
+    const strip = stripFromSet(dailySet(date), { date, saved: true });
+    await saveComicRecord(strip);
+    return { strip, themes: THEMES };
+  }
+
+  if (pathname === '/api/strip/save' && method === 'POST') {
+    const requested = typeof body.date === 'string' ? body.date : '';
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : todayKey();
+    const strip = sanitizeStripPayload(body.strip, date);
+    if (!strip) throw new Error('That comic could not be saved');
+    await saveComicRecord(strip);
+    return { strip, themes: THEMES };
+  }
+
+  if (pathname === '/api/strip' && method === 'POST') {
+    const requested = typeof body.date === 'string' ? body.date : '';
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : todayKey();
+    const theme = findTheme(body.theme) ? body.theme : null;
+    const exclude = typeof body.exclude === 'string' ? body.exclude : null;
+    const persist = body.persist !== false;
+    const strip = stripFromSet(randomSet({ theme, exclude }), { date, saved: persist });
+    if (persist) await saveComicRecord(strip);
+    return { strip, themes: THEMES };
+  }
+
+  throw new Error(`Unknown local route: ${pathname}`);
 }
 
 /* ---------- loading ---------- */
@@ -1262,12 +1847,19 @@ async function loadEvents(force = false) {
     const data = await api(
       `/api/events?from=${from}&to=${to}&tz=${timeZone}${force ? '&refresh=1' : ''}`
     );
-    state.events = [
+    // The local API already merges demo, feeds, uploads and user events. The
+    // in-memory lists are merged too for instant navigation; ids dedupe them.
+    state.events = dedupeById([
       ...(Array.isArray(data.events) ? data.events : []),
       ...localEvents,
       ...userEvents,
-    ];
-    state.sources = [...(Array.isArray(data.sources) ? data.sources : []), ...local, ...userSource];
+    ]);
+    state.sources = dedupeById([
+      ...(Array.isArray(data.sources) ? data.sources : []),
+      ...local,
+      ...userSource,
+    ]);
+    state.feedIssues = Array.isArray(data.feedIssues) ? data.feedIssues : [];
     state.demo = Boolean(data.demo);
     if (els.demoToggle) {
       els.demoToggle.checked = state.demo;
@@ -1329,6 +1921,7 @@ async function loadEvents(force = false) {
   updateCalendarCount();
   render();
   renderFeeds();
+  renderFeedIssues();
   renderReminderSettings();
   void checkReminders();
 }
@@ -1450,7 +2043,7 @@ async function loadStrip() {
     });
     state.themes = THEMES;
     state.activeTheme = null;
-    state.comicNote = 'Offline preview · generate to feature it for everyone';
+    state.comicNote = 'Preview · generate to save it on this device';
   }
   rememberStrip(state.strip);
   renderComic();
@@ -1477,6 +2070,7 @@ async function loadFeeds() {
     toast(error.message);
   }
   renderFeeds();
+  renderFeedIssues();
   updateCalendarCount();
 }
 
@@ -1577,7 +2171,7 @@ function renderComic() {
   els.comicStatus.textContent =
     state.comicNote ||
     (strip.saved
-      ? `Featured for ${shortDate(strip.date)} · saved for everyone today`
+      ? `Featured for ${shortDate(strip.date)} · saved on this device`
       : 'Preview joke · generate to feature it on the calendar');
 
   els.themeRow.innerHTML = THEMES.map(
@@ -3774,7 +4368,9 @@ function bind() {
     els.refreshFeeds.textContent = 'Refresh Now';
     const message = state.offline
       ? 'Offline — showing the last schedule saved on this device.'
-      : 'Calendars refreshed.';
+      : state.feedIssues.length
+        ? 'Some calendars could not be read. See the note in Calendars.'
+        : 'Calendars refreshed.';
     announceFeed(message);
     toast(message);
   });
@@ -3972,11 +4568,15 @@ function registerServiceWorker() {
       void openReminderTarget(String(data.eventKey), String(data.date || ''));
     }
   });
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
+  const register = () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
       // Offline support is a bonus; never block the calendar on it.
     });
-  });
+  };
+  // init() awaits IndexedDB, so on a fast load the window "load" event can
+  // already have fired by the time we get here. Register immediately then.
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register, { once: true });
 }
 
 function setupReminderLoop() {
@@ -4158,6 +4758,203 @@ function setupEngine() {
   renderEngine();
 }
 
+/* ---------- backup, restore & persistent storage ---------- */
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.rel = 'noopener';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function hydrateLocalState() {
+  state.localCalendars = (await listLocalCalendars()).map((calendar) => ({
+    ...calendar,
+    kind: calendar.kind === 'personal' ? 'personal' : 'work',
+    color: normalizeColor(calendar.color),
+    enabled: calendar.enabled !== false,
+  }));
+  state.userEvents = (await listUserEvents()).map(normalizeUserEvent).filter(Boolean);
+}
+
+async function exportBackupFile() {
+  if (!els.backupExport) return;
+  els.backupExport.disabled = true;
+  if (els.backupStatus) els.backupStatus.textContent = 'Collecting your data…';
+  try {
+    const data = await exportBackup();
+    downloadBlob(
+      new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+      `morning-standup-backup-${todayKey()}.json`
+    );
+    if (els.backupStatus) {
+      els.backupStatus.textContent =
+        'Backup downloaded. It includes private calendar feed URLs, so keep it somewhere safe.';
+    }
+    toast('Full backup downloaded.');
+  } catch (error) {
+    if (els.backupStatus) {
+      els.backupStatus.textContent = error.message || 'The backup could not be created.';
+    }
+  } finally {
+    els.backupExport.disabled = false;
+  }
+}
+
+async function importBackupFromFile(file) {
+  if (!file) return;
+  if (els.backupStatus) els.backupStatus.textContent = `Reading ${file.name}…`;
+  try {
+    if (/\.ics$/i.test(file.name) || /text\/calendar/i.test(file.type)) {
+      const calendar = await importIcsFile(file);
+      saveCalendarPrefs();
+      renderFeeds();
+      await loadEvents(true);
+      if (els.backupStatus) {
+        els.backupStatus.textContent = `${calendar.name} imported from ${file.name}.`;
+      }
+      toast(`${calendar.name} imported.`);
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      throw new Error('That backup file is larger than 25 MB.');
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(await file.text());
+    } catch {
+      throw new Error('That file is not valid JSON. Calendar files can be added with Upload .ics.');
+    }
+    const summary = await importBackup(parsed);
+    await hydrateLocalState();
+    await Promise.all([loadFeeds(), loadEvents(true), loadStrip()]);
+    renderFeeds();
+    const parts = [];
+    if (summary.userEvents.added || summary.userEvents.updated) {
+      parts.push(`${summary.userEvents.added + summary.userEvents.updated} events`);
+    }
+    if (summary.localCalendars.added) {
+      parts.push(`${summary.localCalendars.added} uploaded calendars`);
+    }
+    if (summary.feeds.added || summary.feeds.updated) {
+      parts.push(`${summary.feeds.added + summary.feeds.updated} feeds`);
+    }
+    if (summary.comics.added || summary.comics.updated) {
+      parts.push(`${summary.comics.added + summary.comics.updated} comics`);
+    }
+    const message = parts.length
+      ? `Imported ${parts.join(', ')}.`
+      : 'Nothing new to import — everything was already on this device.';
+    if (els.backupStatus) els.backupStatus.textContent = message;
+    toast(message);
+  } catch (error) {
+    const message = error && error.message ? error.message : 'That backup could not be imported.';
+    if (els.backupStatus) els.backupStatus.textContent = message;
+    toast(message);
+  }
+}
+
+function setupBackup() {
+  if (!els.backupExport || !els.backupImport || !els.backupFile) return;
+  els.backupExport.addEventListener('click', () => void exportBackupFile());
+  els.backupImport.addEventListener('click', () => els.backupFile.click());
+  els.backupFile.addEventListener('change', () => {
+    const file = els.backupFile.files && els.backupFile.files[0];
+    els.backupFile.value = '';
+    if (file) void importBackupFromFile(file);
+  });
+  // Ask for persistent storage as early as the UI allows; a refused request is
+  // still usable, the browser just may evict the data under disk pressure.
+  void requestPersistence();
+}
+
+/* ---------- CORS proxy & feed issues ---------- */
+
+function feedIssueText(issue) {
+  if (issue.kind === 'cors') {
+    return `${issue.name}: this browser cannot read the feed directly because the host blocks cross-origin requests (CORS). Upload its .ics export, or set a CORS proxy below.`;
+  }
+  if (issue.kind === 'offline') return `${issue.name}: offline. Showing the last saved copy.`;
+  return `${issue.name}: ${issue.message || 'This calendar could not be read.'}`;
+}
+
+function renderFeedIssues() {
+  if (!els.feedIssues) return;
+  const issues = Array.isArray(state.feedIssues) ? state.feedIssues : [];
+  if (!issues.length) {
+    els.feedIssues.hidden = true;
+    els.feedIssues.innerHTML = '';
+    return;
+  }
+  els.feedIssues.hidden = false;
+  els.feedIssues.innerHTML = `${issues
+    .map((issue) => `<p class="feed-issue">${escapeHtml(feedIssueText(issue))}</p>`)
+    .join('')}
+    <div class="feed-issue-actions">
+      <button type="button" class="btn btn-ghost btn-small" data-issue-action="upload">Upload .ics instead</button>
+      <button type="button" class="btn btn-ghost btn-small" data-issue-action="proxy">Use a CORS proxy</button>
+    </div>`;
+}
+
+function setupCorsProxy() {
+  if (els.corsProxyStatus) {
+    void (async () => {
+      const proxy = await readCorsProxy();
+      if (els.corsProxy && proxy) els.corsProxy.value = proxy;
+      els.corsProxyStatus.textContent = proxy
+        ? 'A CORS proxy is configured for blocked feeds.'
+        : 'No proxy configured.';
+    })();
+  }
+  if (els.corsProxySave) {
+    els.corsProxySave.addEventListener('click', async () => {
+      const value = els.corsProxy ? els.corsProxy.value.trim() : '';
+      if (value && !/^https:\/\//i.test(value)) {
+        if (els.corsProxyStatus) {
+          els.corsProxyStatus.textContent = 'The proxy URL must start with https://';
+        }
+        if (els.corsProxy) els.corsProxy.focus();
+        return;
+      }
+      await putSetting('corsProxy', value);
+      if (els.corsProxyStatus) {
+        els.corsProxyStatus.textContent = value ? 'Proxy saved. Reloading feeds…' : 'Proxy cleared.';
+      }
+      await loadEvents(true);
+      if (els.corsProxyStatus && value) {
+        els.corsProxyStatus.textContent = 'Proxy saved. Feeds reloaded.';
+      }
+    });
+  }
+  if (els.corsProxyClear) {
+    els.corsProxyClear.addEventListener('click', async () => {
+      await putSetting('corsProxy', '');
+      if (els.corsProxy) els.corsProxy.value = '';
+      if (els.corsProxyStatus) els.corsProxyStatus.textContent = 'Proxy cleared.';
+      await loadEvents(true);
+    });
+  }
+  if (els.feedIssues) {
+    els.feedIssues.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-issue-action]');
+      if (!button) return;
+      if (button.dataset.issueAction === 'upload') {
+        selectProvider('upload');
+        if (els.icsFile) els.icsFile.focus();
+        return;
+      }
+      const details = document.getElementById('feed-advanced');
+      if (details) details.open = true;
+      if (els.corsProxy) els.corsProxy.focus();
+    });
+  }
+}
+
 /* ---------- boot ---------- */
 
 async function init() {
@@ -4172,6 +4969,24 @@ async function init() {
   } catch {
     // The clear action above already removed the keys it could reach.
   }
+  try {
+    const boot = await initDatabase();
+    state.storagePersisted = boot.persisted;
+    await hydrateLocalState();
+    state.demo = boot.demo !== false;
+    if (boot.migration && boot.migration.migrated) {
+      const moved = boot.migration.userEvents + boot.migration.localCalendars;
+      if (moved > 0) {
+        state.migrationNote = `Moved ${moved} item${
+          moved === 1 ? '' : 's'
+        } from the v1.0.2 app into this device's database.`;
+      }
+    }
+  } catch (error) {
+    state.loadError =
+      error && error.message ? error.message : 'This browser could not open local storage.';
+  }
+
   const reminderTarget = readReminderDeepLink();
   if (reminderTarget && reminderTarget.date) {
     state.date = reminderTarget.date;
@@ -4185,6 +5000,8 @@ async function init() {
   setupTabs();
   setupInstall();
   setupEngine();
+  setupBackup();
+  setupCorsProxy();
   setupReminderLoop();
   registerServiceWorker();
   refreshOfflineBadge();
@@ -4192,6 +5009,10 @@ async function init() {
   detectDeviceAI();
   await syncUserEvents();
   await Promise.all([loadStrip(), loadEvents(), loadFeeds()]);
+  if (state.migrationNote) {
+    toast(state.migrationNote);
+    state.migrationNote = '';
+  }
   if (reminderTarget && reminderTarget.key) {
     const event = findEventByKey(reminderTarget.key);
     if (event) openEventDialog(event, els.remindersBtn);

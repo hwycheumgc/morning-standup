@@ -8,15 +8,15 @@
       name="description"
       content="A daily AI-humour comic strip and a working calendar in one page. Day, Work Week and Month views with private ICS feeds."
     />
-    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
-    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192" />
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" sizes="180x180" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" sizes="180x180" />
     <meta name="theme-color" content="#1b1712" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Morning Standup" />
-    <link rel="stylesheet" href="/styles.css?v=18" />
+    <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to the calendar</a>
@@ -372,7 +372,8 @@
 
     <footer class="footer">
       <p>
-        Comics and calendar feeds live on this server. Same day, same featured strip for everyone.
+        Everything lives in this browser: events, calendars and comics work offline with no server
+        running.
       </p>
       <p class="footer-mark">Built for the working week · no accounts, no tracking</p>
     </footer>
@@ -389,13 +390,14 @@
       <div class="sheet-body">
         <p class="muted">
           Add as many private <abbr title="iCalendar">.ics</abbr> / WebCal feeds as you need.
-          Feed URLs are fetched by this app's server, so browser CORS rules never block them.
-          Uploaded files are parsed in this browser and stay on this device.
+          Feeds, events and comics are stored in this browser only — there is no server and no
+          account. Some calendar hosts block browser requests; upload the .ics file or use the
+          proxy option below if a feed cannot be read directly.
         </p>
         <p class="local-storage-note">
-          <strong>You own the setup.</strong> Uploaded calendars, meeting defaults and your colour/type
-          preferences are stored in this browser's <code>localStorage</code>. You can change or remove
-          them here at any time; clearing this site's browser data removes them.
+          <strong>You own the setup.</strong> Uploaded calendars, events, feeds and comics live in
+          this browser's <code>IndexedDB</code>; small preferences stay in <code>localStorage</code>.
+          You can export a full backup or clear everything here at any time.
         </p>
 
         <div class="provider-tabs" role="tablist" aria-label="Where to find your calendar link">
@@ -569,6 +571,8 @@
           </p>
         </div>
 
+        <div id="feed-issues" class="feed-issues" hidden></div>
+
         <div class="feed-list-head">
           <h3>Connected calendars</h3>
           <button id="refresh-feeds" class="btn btn-ghost btn-small" type="button">Refresh Now</button>
@@ -576,13 +580,67 @@
         <ul id="feed-list" class="feed-list"></ul>
         <p class="feed-action-status" id="feed-action-status" role="status" aria-live="polite"></p>
         <p class="feed-sync-note" id="feed-sync-note" aria-live="polite"></p>
+        <details class="advanced-settings" id="feed-advanced">
+          <summary>CORS proxy for feeds this browser cannot read</summary>
+          <p class="field-hint">
+            Some calendar hosts do not allow requests from a web page. Upload the
+            <code>.ics</code> file instead, or send requests through your own https proxy. Put
+            <code>{url}</code> where the encoded calendar URL should go.
+          </p>
+          <label class="field">
+            <span>CORS proxy URL (optional)</span>
+            <input
+              id="cors-proxy-url"
+              type="url"
+              inputmode="url"
+              placeholder="https://your-proxy.example/?url={url}"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <div class="cors-proxy-actions">
+            <button id="cors-proxy-save" class="btn btn-ghost btn-small" type="button">
+              Save proxy
+            </button>
+            <button id="cors-proxy-clear" class="btn btn-ghost btn-small" type="button">
+              Clear
+            </button>
+            <span id="cors-proxy-status" class="field-hint" role="status" aria-live="polite">
+              No proxy configured.
+            </span>
+          </div>
+        </details>
+
+        <div class="backup-row">
+          <h3>Backup &amp; restore</h3>
+          <p class="field-hint">
+            One JSON file with events, uploaded calendars, feed settings and comics. Importing merges
+            without duplicates and accepts legacy v1.0.2 event exports and <code>.ics</code> files.
+          </p>
+          <div class="backup-actions">
+            <button id="export-backup" class="btn btn-outline btn-small" type="button">
+              Export Full Backup (.json)
+            </button>
+            <button id="import-backup" class="btn btn-ghost btn-small" type="button">
+              Import Backup (.json)
+            </button>
+            <input
+              id="import-backup-file"
+              type="file"
+              accept=".json,application/json,.ics,text/calendar"
+              hidden
+            />
+          </div>
+          <p id="backup-status" class="field-hint" role="status" aria-live="polite"></p>
+        </div>
+
         <div class="data-reset-row">
           <button id="clear-all-data" class="btn btn-ghost btn-small btn-danger" type="button">
             Clear All Local App Data
           </button>
           <p id="clear-data-status" class="field-hint" role="status" aria-live="polite">
-            Removes connected calendars and events from this browser and this local server. This
-            cannot be undone.
+            Removes connected calendars, events, comics and settings from this browser. This cannot
+            be undone — export a backup first if you may want them later.
           </p>
         </div>
       </div>
@@ -1016,6 +1074,6 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-    <script type="module" src="/app.js?v=21"></script>
+    <script type="module" src="./app.js"></script>
   </body>
 </html>

@@ -3735,3 +3735,74 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- v2: backup, CORS proxy and feed issue notices ---------- */
+
+.feed-issues {
+  margin: 14px 0 4px;
+}
+
+.feed-issue {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--red);
+  border-radius: 10px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.feed-issue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.advanced-settings {
+  margin: 18px 0 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper-2);
+}
+
+.advanced-settings > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.advanced-settings[open] > summary {
+  margin-bottom: 10px;
+}
+
+.cors-proxy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.backup-row {
+  margin: 18px 0 6px;
+  padding: 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  background: var(--paper-2);
+}
+
+.backup-row h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}

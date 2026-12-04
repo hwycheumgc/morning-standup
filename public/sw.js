@@ -1,54 +1,84 @@
-// A small, hand-rolled service worker: the app shell installs up front, the
-// comic strip is kept for offline reads, and the agenda falls back to the last
-// answer it saw.
+// Offline-first service worker for the client-only Morning Standup PWA.
+//
+// The app shell is served cache-first with a background revalidation, so a
+// launch from a desktop icon or a phone home screen is instant and works with
+// no network and no server, including after sleep, lock or a reboot.
 
-const CACHE = 'morning-standup-v23';
+const CACHE = 'morning-standup-v2-1';
 const SHELL = [
-  '/',
-  '/styles.css?v=18',
-  '/app.js?v=21',
-  '/comic-engine.js?v=20',
-  '/comic-deck.js',
-  '/ics.js',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/apple-touch-icon.png',
+  './',
+  './index.html',
+  './styles.css',
+  './app.js',
+  './db.js',
+  './demo.js',
+  './comic-engine.js',
+  './comic-deck.js',
+  './ics.js',
+  './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/apple-touch-icon.png',
 ];
-const STRIP_KEY = '/strip-latest';
-const SCHEDULE_KEY = '/schedule-latest';
+
+const SCOPE_URL = new URL('./', self.location).toString();
+const INDEX_URL = new URL('./index.html', self.location).toString();
+const SHELL_URLS = new Set([
+  ...SHELL.map((path) => new URL(path, self.location).toString()),
+  INDEX_URL,
+  SCOPE_URL,
+]);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE)
-      // Cache each shell asset independently so one unavailable file (for
-      // example a host-specific manifest) cannot break offline startup.
-      .then((cache) => Promise.all(SHELL.map((url) => cache.add(url).catch(() => null))))
-      .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting())
+    (async () => {
+      const cache = await caches.open(CACHE);
+      // Cache each asset independently: one host-specific failure must never
+      // block the offline shell from installing.
+      await Promise.all(SHELL.map((url) => cache.add(url).catch(() => null)));
+      await self.skipWaiting();
+    })()
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))
-      )
-      .then(() => self.clients.claim())
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+      await self.clients.claim();
+    })()
   );
 });
 
 self.addEventListener('message', (event) => {
   const data = event.data || {};
+  if (data.type === 'cache-strip' && typeof data.date === 'string' && data.strip) {
+    event.waitUntil(
+      (async () => {
+        try {
+          const cache = await caches.open(CACHE);
+          await cache.put(
+            './strip-latest',
+            new Response(JSON.stringify({ strip: data.strip, themes: [] }), {
+              headers: { 'content-type': 'application/json' },
+            })
+          );
+        } catch {
+          // Caching is a bonus; the page keeps its own copy.
+        }
+      })()
+    );
+    return;
+  }
+
   if (data.type === 'cache-schedule' && data.schedule) {
     event.waitUntil(
       (async () => {
         try {
           const cache = await caches.open(CACHE);
           await cache.put(
-            SCHEDULE_KEY,
+            './schedule-latest',
             new Response(JSON.stringify(data.schedule), {
               headers: { 'content-type': 'application/json' },
             })
@@ -58,29 +88,7 @@ self.addEventListener('message', (event) => {
         }
       })()
     );
-    return;
   }
-
-  if (data.type !== 'cache-strip' || typeof data.date !== 'string' || !data.strip) {
-    return;
-  }
-
-  event.waitUntil(
-    (async () => {
-      try {
-        const cache = await caches.open(CACHE);
-        const payload = JSON.stringify({ strip: data.strip, themes: [] });
-        const make = () =>
-          new Response(payload, {
-            headers: { 'content-type': 'application/json' },
-          });
-        await cache.put(`/api/strip?date=${encodeURIComponent(data.date)}`, make());
-        await cache.put(STRIP_KEY, make());
-      } catch {
-        // A failed cache write must never break the page.
-      }
-    })()
-  );
 });
 
 self.addEventListener('notificationclick', (event) => {
@@ -107,51 +115,54 @@ self.addEventListener('notificationclick', (event) => {
       if (eventKey) params.set('reminder', eventKey);
       if (date) params.set('date', date);
       const query = params.toString();
-      await self.clients.openWindow(`/${query ? `?${query}` : ''}`);
+      await self.clients.openWindow(`${SCOPE_URL}${query ? `?${query}` : ''}`);
     })()
   );
 });
 
-async function cacheFirst(request) {
-  const cache = await caches.open(CACHE);
-  const cached = await cache.match(request);
-  if (cached) return cached;
-
-  const response = await fetch(request);
-  if (response && response.ok) await cache.put(request, response.clone());
-  return response;
-}
-
-async function networkFirst(request, fallbackKeys = []) {
-  const cache = await caches.open(CACHE);
+async function revalidate(request) {
   try {
-    const response = await fetch(request);
-    if (response && response.ok) {
-      await cache.put(request, response.clone());
-      const pathname = new URL(request.url).pathname;
-      if (pathname === '/api/strip') {
-        await cache.put(STRIP_KEY, response.clone());
-      }
-      if (pathname === '/api/events') {
-        await cache.put(SCHEDULE_KEY, response.clone());
-      }
-    }
-    return response;
-  } catch (error) {
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    for (const key of fallbackKeys) {
-      const fallback = await cache.match(key);
-      if (fallback) return fallback;
-    }
-    throw error;
+    const cache = await caches.open(CACHE);
+    const response = await fetch(request, { cache: 'no-cache' });
+    if (response && response.ok) await cache.put(request, response.clone());
+  } catch {
+    // Offline: the cached copy already answered.
   }
 }
 
-function offlineJson(message) {
-  return new Response(JSON.stringify({ error: message }), {
-    status: 503,
-    headers: { 'content-type': 'application/json' },
+async function handleNavigation(request) {
+  const cache = await caches.open(CACHE);
+  const cached =
+    (await cache.match(request, { ignoreSearch: true })) ||
+    (await cache.match(INDEX_URL)) ||
+    (await cache.match(SCOPE_URL));
+  void revalidate(request);
+  if (cached) return cached;
+  try {
+    return await fetch(request);
+  } catch {
+    return new Response('Offline. Open the app once while online to install it.', {
+      status: 503,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });
+  }
+}
+
+async function staleWhileRevalidate(request) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  const network = fetch(request)
+    .then((response) => {
+      if (response && response.ok) cache.put(request, response.clone());
+      return response;
+    })
+    .catch(() => null);
+  if (cached) return cached;
+  const response = await network;
+  if (response) return response;
+  return new Response('Offline', {
+    status: 504,
+    headers: { 'content-type': 'text/plain; charset=utf-8' },
   });
 }
 
@@ -159,59 +170,25 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
 
-  const url = new URL(request.url);
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return;
+  }
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname === '/api/strip') {
-    event.respondWith(
-      networkFirst(request, [STRIP_KEY]).catch(() =>
-        offlineJson('You are offline. The last saved strip will load when you reconnect.')
-      )
-    );
-    return;
-  }
-
-  if (url.pathname === '/api/events') {
-    event.respondWith(
-      networkFirst(request, [SCHEDULE_KEY]).catch(() =>
-        offlineJson('You are offline. The last synced schedule will load when you reconnect.')
-      )
-    );
-    return;
-  }
-
-  if (url.pathname === '/manifest.webmanifest') {
-    event.respondWith(
-      networkFirst(request).catch(
-        () => new Response('Manifest unavailable offline', { status: 503 })
-      )
-    );
-    return;
-  }
-
-  if (url.pathname.startsWith('/api/')) {
-    event.respondWith(
-      networkFirst(request).catch(() =>
-        offlineJson('You are offline. Reconnect to load the agenda.')
-      )
-    );
-    return;
-  }
-
   if (request.mode === 'navigate') {
-    event.respondWith(
-      networkFirst(request, ['/']).catch(() =>
-        caches
-          .match('/')
-          .then((cached) => cached || new Response('Offline', { status: 503 }))
-      )
-    );
+    event.respondWith(handleNavigation(request));
     return;
   }
 
-  event.respondWith(
-    cacheFirst(request).catch(
-      () => new Response('Offline', { status: 504, headers: { 'content-type': 'text/plain' } })
-    )
-  );
+  // Everything the app owns is served from the cache immediately, then
+  // refreshed in the background for the next launch.
+  if (SHELL_URLS.has(url.toString()) || url.pathname.endsWith('/manifest.webmanifest')) {
+    event.respondWith(staleWhileRevalidate(request));
+    return;
+  }
+
+  event.respondWith(staleWhileRevalidate(request));
 });
