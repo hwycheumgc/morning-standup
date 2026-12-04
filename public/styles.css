@@ -352,7 +352,9 @@ a {
   right: 0;
   top: calc(100% + 12px);
   z-index: 40;
-  width: min(300px, calc(100vw - 32px));
+  width: min(430px, calc(100vw - 24px));
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
   padding: 16px 16px 14px;
   display: flex;
   flex-direction: column;
@@ -409,6 +411,158 @@ a {
 
 .install-popover .btn {
   align-self: flex-start;
+}
+
+.install-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.install-popover-lede {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.install-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--paper-3);
+}
+
+.install-tab {
+  flex: 1 1 0;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.install-tab:hover {
+  color: var(--ink);
+}
+
+.install-tab[aria-selected="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper-2);
+}
+
+.install-tab:focus-visible,
+.install-panel:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.install-detected {
+  margin: 0;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.install-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 8px;
+}
+
+.install-panel-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.install-hint {
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.install-persistence {
+  margin: 2px 0 0;
+  padding: 9px 11px;
+  border-left: 3px solid var(--green);
+  border-radius: 0 8px 8px 0;
+  background: #eef1e4;
+  color: var(--ink);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.install-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 auto 18px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--paper-2);
+}
+
+.install-banner-copy {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.install-banner-copy strong {
+  color: var(--ink);
+}
+
+.install-banner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.standalone-badge {
+  background: #e6efe0;
+}
+
+@media (max-width: 560px) {
+  .install-popover {
+    position: fixed;
+    right: 12px;
+    left: 12px;
+    top: auto;
+    bottom: 12px;
+    width: auto;
+    max-height: 82vh;
+  }
+
+  .install-popover::before {
+    display: none;
+  }
+
+  .install-banner {
+    margin-bottom: 12px;
+  }
 }
 
 /* ---------- comic engine & offline ---------- */

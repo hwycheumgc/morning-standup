@@ -29,6 +29,9 @@
           <span>Daily AI Humor Work Calendar</span>
         </span>
         <span id="offline-ready" class="offline-badge" hidden>Offline Ready</span>
+        <span id="standalone-badge" class="offline-badge standalone-badge" hidden>
+          Installed (Standalone)
+        </span>
       </div>
 
       <div class="topbar-controls">
@@ -150,20 +153,136 @@
             aria-labelledby="install-popover-title"
             hidden
           >
-            <p class="install-popover-eyebrow">Install Morning Standup</p>
-            <h2 id="install-popover-title" class="install-popover-title">
-              Keep the strip on your device
-            </h2>
-            <ol class="install-steps" id="install-steps"></ol>
-            <button id="install-popover-close" class="btn btn-ghost btn-small" type="button">
-              Got it
-            </button>
+            <div class="install-head">
+              <p class="install-popover-eyebrow">Install Morning Standup</p>
+              <h2 id="install-popover-title" class="install-popover-title">
+                Keep the strip on your device
+              </h2>
+              <p class="install-popover-lede">
+                No app store and no certificate. Choose your device for the exact steps.
+              </p>
+            </div>
+
+            <div
+              class="install-tabs"
+              role="tablist"
+              aria-label="Installation instructions by device"
+            >
+              <button
+                id="install-tab-desktop"
+                class="install-tab"
+                type="button"
+                role="tab"
+                data-install-path="desktop"
+                aria-selected="true"
+                aria-controls="install-panel-desktop"
+                tabindex="0"
+              >
+                Desktop
+              </button>
+              <button
+                id="install-tab-mobile"
+                class="install-tab"
+                type="button"
+                role="tab"
+                data-install-path="mobile"
+                aria-selected="false"
+                aria-controls="install-panel-mobile"
+                tabindex="-1"
+              >
+                Mobile
+              </button>
+            </div>
+
+            <p class="install-detected" id="install-detected" role="status" aria-live="polite"></p>
+
+            <section
+              id="install-panel-desktop"
+              class="install-panel"
+              role="tabpanel"
+              aria-labelledby="install-tab-desktop"
+              tabindex="0"
+            >
+              <h3 class="install-panel-title">Windows &amp; macOS</h3>
+              <ol class="install-steps" id="install-steps-desktop"></ol>
+              <p class="install-hint" id="install-desktop-hint"></p>
+              <button
+                id="install-desktop-btn"
+                class="btn btn-primary btn-small"
+                type="button"
+                hidden
+              >
+                Install Desktop App
+              </button>
+            </section>
+
+            <section
+              id="install-panel-mobile"
+              class="install-panel"
+              role="tabpanel"
+              aria-labelledby="install-tab-mobile"
+              tabindex="0"
+              hidden
+            >
+              <h3 class="install-panel-title">Android &amp; iOS</h3>
+              <ol class="install-steps" id="install-steps-mobile"></ol>
+              <p class="install-hint" id="install-mobile-hint"></p>
+              <button
+                id="install-mobile-btn"
+                class="btn btn-primary btn-small"
+                type="button"
+                hidden
+              >
+                Install on Android
+              </button>
+            </section>
+
+            <p class="install-persistence">
+              Installing adds a <strong>desktop or Home Screen icon</strong>, a standalone window, an
+              offline cache and stronger storage persistence — Chrome and iOS Safari keep installed
+              app data more reliably than a browser tab. Before switching browsers or reinstalling
+              your OS, export a full backup.
+            </p>
+
+            <div class="install-actions">
+              <button id="install-backup" class="btn btn-outline btn-small" type="button">
+                Export Full Backup (.json)
+              </button>
+              <button id="install-popover-close" class="btn btn-ghost btn-small" type="button">
+                Got it
+              </button>
+            </div>
           </div>
         </div>
       </div>
     </header>
 
     <main id="main" class="page">
+      <div
+        class="install-banner"
+        id="install-banner"
+        role="region"
+        aria-label="Install Morning Standup"
+        hidden
+      >
+        <p class="install-banner-copy">
+          <strong>Take the strip offline.</strong> Install on desktop or mobile — no app store needed.
+        </p>
+        <div class="install-banner-actions">
+          <button id="install-banner-open" class="btn btn-primary btn-small" type="button">
+            Install
+          </button>
+          <button
+            id="install-banner-dismiss"
+            class="btn btn-ghost btn-small"
+            type="button"
+            aria-label="Dismiss the install banner"
+          >
+            Not now
+          </button>
+        </div>
+      </div>
+
       <section id="comic-section" class="comic-shell" aria-labelledby="strip-title">
         <div class="comic-top">
           <div class="comic-heading">

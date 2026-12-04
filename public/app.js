@@ -251,7 +251,21 @@ const els = {
   reminderSupportNote: el('reminder-support-note'),
   installBtn: el('install-btn'),
   installPopover: el('install-popover'),
-  installSteps: el('install-steps'),
+  installTabs: Array.from(document.querySelectorAll('[data-install-path]')),
+  installPanelDesktop: el('install-panel-desktop'),
+  installPanelMobile: el('install-panel-mobile'),
+  installDesktopSteps: el('install-steps-desktop'),
+  installMobileSteps: el('install-steps-mobile'),
+  installDesktopHint: el('install-desktop-hint'),
+  installMobileHint: el('install-mobile-hint'),
+  installDesktopBtn: el('install-desktop-btn'),
+  installMobileBtn: el('install-mobile-btn'),
+  installDetected: el('install-detected'),
+  installBackup: el('install-backup'),
+  installBanner: el('install-banner'),
+  installBannerOpen: el('install-banner-open'),
+  installBannerDismiss: el('install-banner-dismiss'),
+  standaloneBadge: el('standalone-badge'),
   installPopoverClose: el('install-popover-close'),
   engineBtn: el('engine-btn'),
   engineLabel: el('engine-label'),
@@ -4410,12 +4424,38 @@ async function setDemo(value) {
 
 /* ---------- install ---------- */
 
+const INSTALL_DISMISS_KEY = 'morning-standup.install-dismissed.v1';
+
 const installState = {
   deferred: null,
   standalone: false,
-  ios: false,
-  macSafari: false,
+  os: 'other',
+  browser: 'other',
+  mobile: false,
+  tab: 'desktop',
   invoker: null,
+  bannerDismissed: false,
+};
+
+const INSTALL_OS_LABELS = {
+  windows: 'Windows',
+  macos: 'macOS',
+  android: 'Android',
+  ios: 'iOS',
+  ipados: 'iPadOS',
+  linux: 'Linux',
+  chromeos: 'ChromeOS',
+  other: 'this device',
+};
+
+const INSTALL_BROWSER_LABELS = {
+  chrome: 'Chrome',
+  edge: 'Edge',
+  safari: 'Safari',
+  samsung: 'Samsung Internet',
+  firefox: 'Firefox',
+  opera: 'Opera',
+  other: 'your browser',
 };
 
 function isiOS() {
@@ -4441,19 +4481,208 @@ function runningStandalone() {
   );
 }
 
-function installStepsMarkup() {
-  const steps = installState.ios
-    ? [
-        'Tap the Share button in the Safari toolbar.',
-        'Choose “Add to Home Screen”, then tap Add.',
-      ]
-    : installState.macSafari
-      ? ['In Safari, open the File menu.', 'Choose “Add to Dock”, then confirm.']
-      : [
-          'Open your browser menu (⋮ or ⋯).',
-          'Choose “Install app” or “Add to Home screen”.',
-        ];
-  return steps.map((step) => `<li>${escapeHtml(step)}</li>`).join('');
+function detectInstallEnvironment() {
+  const ua = navigator.userAgent;
+  const ipad =
+    /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ios = /iPhone|iPod/.test(ua) || ipad;
+  const android = /Android/i.test(ua);
+
+  let os = 'other';
+  if (ipad) os = 'ipados';
+  else if (ios) os = 'ios';
+  else if (android) os = 'android';
+  else if (/Windows/i.test(ua)) os = 'windows';
+  else if (/Macintosh|Mac OS X/i.test(ua)) os = 'macos';
+  else if (/CrOS/i.test(ua)) os = 'chromeos';
+  else if (/Linux/i.test(ua)) os = 'linux';
+
+  let browser = 'other';
+  if (/Edg\/|EdgA\/|EdgiOS/i.test(ua)) browser = 'edge';
+  else if (/SamsungBrowser/i.test(ua)) browser = 'samsung';
+  else if (/OPR\/|OPiOS/i.test(ua)) browser = 'opera';
+  else if (/CriOS|Chrome\//i.test(ua)) browser = 'chrome';
+  else if (/FxiOS|Firefox\//i.test(ua)) browser = 'firefox';
+  else if (/Safari\//i.test(ua)) browser = 'safari';
+
+  return { os, browser, mobile: os === 'ios' || os === 'ipados' || os === 'android' };
+}
+
+function installPlatformLabel() {
+  const os = INSTALL_OS_LABELS[installState.os] || INSTALL_OS_LABELS.other;
+  const browser = INSTALL_BROWSER_LABELS[installState.browser] || INSTALL_BROWSER_LABELS.other;
+  return `${browser} on ${os}`;
+}
+
+function installBannerDismissed() {
+  try {
+    return window.localStorage.getItem(INSTALL_DISMISS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberInstallDismissed() {
+  try {
+    window.localStorage.setItem(INSTALL_DISMISS_KEY, '1');
+  } catch {
+    // Dismissing is best-effort; the banner simply returns next time.
+  }
+}
+
+function desktopInstallSteps() {
+  const { os, browser } = installState;
+  if (os === 'macos' && browser === 'safari') {
+    return [
+      'Open the Share menu in Safari’s toolbar — or the File menu.',
+      'Choose “Add to Dock”, then confirm with Add.',
+      'Morning Standup opens from the Dock in its own window.',
+    ];
+  }
+  if (browser === 'firefox') {
+    return [
+      'Firefox on desktop does not install web apps.',
+      'Open this page in Chrome or Edge to use the direct install button.',
+      'On macOS, Safari 17+ can also use File → Add to Dock.',
+    ];
+  }
+  if (installState.deferred && !installState.mobile) {
+    return [
+      'Choose Install Desktop App below.',
+      'Confirm Install in the browser’s prompt.',
+      'The app gets a desktop icon and opens in its own window.',
+    ];
+  }
+  if (browser === 'edge') {
+    return [
+      'Open the … menu in Edge.',
+      'Choose Apps → Install this site as an app.',
+      'Name it Morning Standup, then choose Install.',
+    ];
+  }
+  return [
+    'Use the install icon in the address bar, or open the ⋮ menu.',
+    'Choose “Install Morning Standup” or “Install app”.',
+    'Confirm — it opens in a standalone window.',
+  ];
+}
+
+function mobileInstallSteps() {
+  const { os, browser } = installState;
+  if (os === 'ios' || os === 'ipados') {
+    if (browser !== 'safari') {
+      return [
+        'On iPhone and iPad, only Safari can add a web app.',
+        'Open this page in Safari.',
+        'Then tap Share → “Add to Home Screen”.',
+      ];
+    }
+    return [
+      'Tap the Share icon in Safari’s toolbar.',
+      'Scroll down and choose “Add to Home Screen”.',
+      'Tap Add — Morning Standup appears on your Home Screen.',
+    ];
+  }
+  if (installState.deferred && installState.os === 'android') {
+    return [
+      'Choose Install on Android below.',
+      'Confirm Install in the browser’s prompt.',
+      'It opens standalone from your Home Screen.',
+    ];
+  }
+  if (browser === 'samsung') {
+    return [
+      'Tap ☰ in Samsung Internet.',
+      'Choose “Add page to” → Home screen.',
+      'Confirm Add.',
+    ];
+  }
+  if (browser === 'firefox') {
+    return [
+      'Open the ⋮ menu in Firefox.',
+      'Choose “Add to Home screen”.',
+      'Confirm Add.',
+    ];
+  }
+  return [
+    'Open the ⋮ menu in Chrome or Edge.',
+    'Choose “Install app” or “Add to Home screen”.',
+    'Confirm — it opens without browser chrome.',
+  ];
+}
+
+function installHintTexts() {
+  const iosLike = installState.os === 'ios' || installState.os === 'ipados';
+  const desktopHint = installState.deferred && !installState.mobile
+    ? 'This browser can install directly — the button below uses its native prompt.'
+    : installState.os === 'macos' && installState.browser === 'safari'
+      ? 'Safari 17 and later supports Add to Dock; older versions can keep using the tab.'
+      : 'If no direct button appears, use the browser’s own install or Add to Dock option.';
+  const mobileHint = iosLike
+    ? 'iOS and iPadOS use Share → Add to Home Screen; there is no browser install prompt.'
+    : installState.deferred && installState.os === 'android'
+      ? 'This Android browser can install directly — the button below uses its native prompt.'
+      : 'If no direct button appears, look for “Add to Home screen” in the browser menu.';
+  return { desktopHint, mobileHint };
+}
+
+function renderInstallTab() {
+  for (const tab of els.installTabs) {
+    const active = tab.dataset.installPath === installState.tab;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+  }
+  if (els.installPanelDesktop) els.installPanelDesktop.hidden = installState.tab !== 'desktop';
+  if (els.installPanelMobile) els.installPanelMobile.hidden = installState.tab !== 'mobile';
+}
+
+function renderInstallUI() {
+  installState.standalone = runningStandalone();
+  installState.bannerDismissed = installBannerDismissed();
+
+  if (els.installBtn) els.installBtn.hidden = installState.standalone;
+  if (els.installBanner) {
+    els.installBanner.hidden = installState.standalone || installState.bannerDismissed;
+  }
+  if (els.standaloneBadge) els.standaloneBadge.hidden = !installState.standalone;
+
+  renderInstallTab();
+
+  if (els.installDetected) {
+    els.installDetected.textContent = `Detected: ${installPlatformLabel()}${
+      installState.deferred ? ' · direct install available' : ''
+    }`;
+  }
+  if (els.installDesktopSteps) {
+    els.installDesktopSteps.innerHTML = desktopInstallSteps()
+      .map((step) => `<li>${escapeHtml(step)}</li>`)
+      .join('');
+  }
+  if (els.installMobileSteps) {
+    els.installMobileSteps.innerHTML = mobileInstallSteps()
+      .map((step) => `<li>${escapeHtml(step)}</li>`)
+      .join('');
+  }
+  const hints = installHintTexts();
+  if (els.installDesktopHint) els.installDesktopHint.textContent = hints.desktopHint;
+  if (els.installMobileHint) els.installMobileHint.textContent = hints.mobileHint;
+
+  const desktopReady = Boolean(installState.deferred) && !installState.mobile;
+  const mobileReady = Boolean(installState.deferred) && installState.os === 'android';
+  if (els.installDesktopBtn) els.installDesktopBtn.hidden = !desktopReady;
+  if (els.installMobileBtn) els.installMobileBtn.hidden = !mobileReady;
+
+  if (installState.standalone) hideInstallPopover();
+}
+
+function selectInstallTab(name, { focus = false } = {}) {
+  installState.tab = name === 'mobile' ? 'mobile' : 'desktop';
+  renderInstallTab();
+  if (!focus) return;
+  const tab = els.installTabs.find(
+    (item) => item.dataset.installPath === installState.tab
+  );
+  if (tab) tab.focus();
 }
 
 function hideInstallPopover({ restoreFocus = false } = {}) {
@@ -4466,73 +4695,116 @@ function hideInstallPopover({ restoreFocus = false } = {}) {
 }
 
 function showInstallPopover() {
-  if (!els.installPopover) return;
+  if (!els.installPopover || runningStandalone()) return;
   installState.invoker = document.activeElement;
-  els.installSteps.innerHTML = installStepsMarkup();
+  // Always open on the path that matches this device first, while both tabs
+  // stay one click (or one arrow key) away.
+  installState.tab = installState.mobile ? 'mobile' : 'desktop';
+  renderInstallUI();
   els.installPopover.hidden = false;
   els.installBtn.setAttribute('aria-expanded', 'true');
-  els.installPopoverClose.focus();
+  const activeTab = els.installTabs.find(
+    (tab) => tab.dataset.installPath === installState.tab
+  );
+  (activeTab || els.installPopoverClose).focus();
 }
 
-function refreshInstallButton() {
-  const button = els.installBtn;
-  if (!button) return;
-  installState.standalone = runningStandalone();
-  installState.ios = isiOS();
-  installState.macSafari =
-    !installState.ios && /Macintosh/.test(navigator.userAgent) && isSafariBrowser();
-  button.hidden = installState.standalone;
-  if (installState.standalone) hideInstallPopover();
+async function promptNativeInstall() {
+  const prompt = installState.deferred;
+  if (!prompt) {
+    renderInstallUI();
+    return;
+  }
+  installState.deferred = null;
+  try {
+    prompt.prompt();
+    const choice = await prompt.userChoice.catch(() => null);
+    if (choice && choice.outcome === 'accepted') {
+      hideInstallPopover();
+      return;
+    }
+    toast('Install was dismissed. You can try again from the install menu.');
+  } finally {
+    renderInstallUI();
+  }
 }
 
 function setupInstall() {
   if (!els.installBtn) return;
-  refreshInstallButton();
+
+  const env = detectInstallEnvironment();
+  installState.os = env.os;
+  installState.browser = env.browser;
+  installState.mobile = env.mobile;
+  installState.tab = env.mobile ? 'mobile' : 'desktop';
+  renderInstallUI();
 
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     installState.deferred = event;
-    refreshInstallButton();
+    renderInstallUI();
   });
 
   window.addEventListener('appinstalled', () => {
     installState.deferred = null;
-    els.installBtn.hidden = true;
+    renderInstallUI();
     hideInstallPopover();
     toast('Installed. Morning Standup is on your device.');
   });
 
   const standaloneQuery = window.matchMedia('(display-mode: standalone)');
   if (standaloneQuery.addEventListener) {
-    standaloneQuery.addEventListener('change', refreshInstallButton);
+    standaloneQuery.addEventListener('change', renderInstallUI);
   }
 
-  els.installBtn.addEventListener('click', async () => {
+  const open = () => {
     if (runningStandalone()) {
-      els.installBtn.hidden = true;
+      renderInstallUI();
+      toast('Morning Standup is already installed on this device.');
       return;
     }
-
-    const prompt = installState.deferred;
-    if (prompt) {
-      installState.deferred = null;
-      els.installBtn.disabled = true;
-      try {
-        prompt.prompt();
-        const choice = await prompt.userChoice.catch(() => null);
-        if (choice && choice.outcome === 'accepted') {
-          els.installBtn.hidden = true;
-          hideInstallPopover();
-          return;
-        }
-      } finally {
-        els.installBtn.disabled = false;
-      }
-    }
-
-    // No native prompt (Safari, or already used): show the manual steps.
     showInstallPopover();
-  });
+  };
+
+  els.installBtn.addEventListener('click', open);
+  if (els.installBannerOpen) els.installBannerOpen.addEventListener('click', open);
+  if (els.installBannerDismiss) {
+    els.installBannerDismiss.addEventListener('click', () => {
+      rememberInstallDismissed();
+      installState.bannerDismissed = true;
+      if (els.installBanner) els.installBanner.hidden = true;
+      els.installBtn.focus();
+    });
+  }
+
+  for (const tab of els.installTabs) {
+    tab.addEventListener('click', () => selectInstallTab(tab.dataset.installPath));
+    tab.addEventListener('keydown', (event) => {
+      const order = ['desktop', 'mobile'];
+      const index = order.indexOf(installState.tab);
+      let next = null;
+      if (event.key === 'ArrowRight') next = order[(index + 1) % order.length];
+      else if (event.key === 'ArrowLeft') next = order[(index - 1 + order.length) % order.length];
+      else if (event.key === 'Home') next = 'desktop';
+      else if (event.key === 'End') next = 'mobile';
+      if (!next) return;
+      event.preventDefault();
+      selectInstallTab(next, { focus: true });
+    });
+  }
+
+  if (els.installDesktopBtn) {
+    els.installDesktopBtn.addEventListener('click', () => void promptNativeInstall());
+  }
+  if (els.installMobileBtn) {
+    els.installMobileBtn.addEventListener('click', () => void promptNativeInstall());
+  }
+  if (els.installBackup) {
+    els.installBackup.addEventListener('click', () => {
+      hideInstallPopover();
+      void exportBackupFile();
+    });
+  }
 
   els.installPopoverClose.addEventListener('click', () =>
     hideInstallPopover({ restoreFocus: true })
@@ -4545,7 +4817,8 @@ function setupInstall() {
     if (!els.installPopover || els.installPopover.hidden) return;
     if (
       els.installBtn.contains(event.target) ||
-      els.installPopover.contains(event.target)
+      els.installPopover.contains(event.target) ||
+      (els.installBanner && els.installBanner.contains(event.target))
     ) {
       return;
     }
@@ -4623,11 +4896,13 @@ function announceStrip(strip, prefix) {
 }
 
 function refreshOfflineBadge() {
-  if (!els.offlineBadge) return;
   const installed = runningStandalone();
-  const controlled =
-    'serviceWorker' in navigator && Boolean(navigator.serviceWorker.controller);
-  els.offlineBadge.hidden = !(installed && controlled);
+  if (els.offlineBadge) {
+    const controlled =
+      'serviceWorker' in navigator && Boolean(navigator.serviceWorker.controller);
+    els.offlineBadge.hidden = !(installed && controlled);
+  }
+  if (els.standaloneBadge) els.standaloneBadge.hidden = !installed;
 }
 
 /* ---------- comic engine controls ---------- */

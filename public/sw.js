@@ -4,7 +4,7 @@
 // launch from a desktop icon or a phone home screen is instant and works with
 // no network and no server, including after sleep, lock or a reboot.
 
-const CACHE = 'morning-standup-v2-1';
+const CACHE = 'morning-standup-v2-2';
 const SHELL = [
   './',
   './index.html',
