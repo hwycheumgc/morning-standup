@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Install Morning Standup — browser app or legacy local server</title>
+    <meta
+      name="description"
+      content="Open the Morning Standup v2 browser app or install it from Chrome, Edge or Safari, or run the legacy v1.0.2 Node.js + SQLite server locally."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/site.css" />
+    <script src="assets/site.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="index.html" aria-label="Morning Standup — home">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-copy">
+            <strong>Morning Standup</strong>
+            <span>Local-first work calendar</span>
+          </span>
+        </a>
+
+        <nav class="site-nav" aria-label="Primary">
+          <ul>
+            <li><a href="index.html">Product</a></li>
+            <li><a href="demo.html">Demo</a></li>
+            <li><a href="install.html" aria-current="page">Install</a></li>
+            <li><a href="./app/">Launch app</a></li>
+            <li>
+              <a
+                class="nav-github"
+                href="https://github.com/hwycheumgc/morning-standup"
+                target="_blank"
+                rel="noopener noreferrer"
+                >GitHub <span aria-hidden="true">↗</span></a
+              >
+            </li>
+          </ul>
+        </nav>
+
+        <button
+          class="theme-toggle"
+          type="button"
+          data-theme-toggle
+          aria-pressed="false"
+          aria-label="Switch to dark theme"
+        >
+          <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 15.5A8.5 8.5 0 1 1 8.5 4a7 7 0 0 0 11.5 11.5Z" />
+          </svg>
+          <span data-theme-label>Dark</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="page-hero" aria-labelledby="install-title">
+        <div class="wrap">
+          <p class="eyebrow">Installation · no terminal required</p>
+          <h1 id="install-title">Open it, then install it.</h1>
+          <p class="lead">
+            The v2 app runs entirely in your browser and installs as a standalone window with its
+            own icon and offline cache. Open <a href="./app/">the app</a>, choose
+            <strong>Install App</strong>, and follow the steps for your platform. The original
+            v1.0.2 Node.js + SQLite server is still available below as the legacy local option.
+          </p>
+
+          <p class="run-hint">
+            Only needed for the legacy local server — the browser app needs nothing but a modern
+            browser.
+          </p>
+          <ul class="prereqs" aria-label="Legacy server requirements">
+            <li class="prereq">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m5 12 5 5L20 7" />
+              </svg>
+              Node.js 22.5 or newer
+            </li>
+            <li class="prereq">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m5 12 5 5L20 7" />
+              </svg>
+              npm (ships with Node.js)
+            </li>
+            <li class="prereq">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m5 12 5 5L20 7" />
+              </svg>
+              Git, or download the ZIP
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="browser-title">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Browser app · v2 · no terminal</p>
+              <h2 id="browser-title">Launch it right here.</h2>
+            </div>
+            <p class="section-sub">
+              The v2 app stores everything in this browser with IndexedDB, imports ICS files and
+              works offline after the first load. Its <strong>Install App</strong> button detects
+              Windows, macOS, Android and iOS and shows the exact install steps, and
+              <strong>Export Full Backup (.json)</strong> keeps your data portable.
+            </p>
+          </div>
+
+          <div class="run-card">
+            <p><a class="btn btn-primary" href="./app/">Open the v2 app</a></p>
+            <p class="run-hint">
+              Nothing to clone, install or run. If you prefer the original single-file SQLite
+              setup, the legacy server instructions follow.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="terminal-heading">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Legacy · local server · v1.0.2</p>
+              <h2 id="terminal-heading">Run the original Node.js server.</h2>
+            </div>
+            <p class="section-sub">
+              Optional. The v1.0.2 CLI build keeps events in one SQLite file on your own disk
+              instead of browser storage. You only need this if you want the local server.
+            </p>
+          </div>
+
+          <div class="terminal-card">
+            <div class="terminal-head">
+              <span class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+              <p class="terminal-title">Terminal · morning-standup</p>
+              <span class="terminal-badge">bash / PowerShell</span>
+            </div>
+
+            <div class="tabs" role="tablist" aria-label="Choose your operating system" data-tabs>
+              <button class="tab" type="button" role="tab" id="tab-mac" aria-controls="cmd-mac" aria-selected="true" tabindex="0">
+                macOS
+              </button>
+              <button class="tab" type="button" role="tab" id="tab-linux" aria-controls="cmd-linux" aria-selected="false" tabindex="-1">
+                Linux
+              </button>
+              <button class="tab" type="button" role="tab" id="tab-windows" aria-controls="cmd-windows" aria-selected="false" tabindex="-1">
+                Windows
+              </button>
+            </div>
+
+            <div class="cmd-panel" id="cmd-mac" role="tabpanel" aria-labelledby="tab-mac" tabindex="0">
+              <button class="copy-btn" type="button" data-copy="cmd-mac-code" aria-label="Copy the macOS commands">
+                Copy
+              </button>
+              <pre class="cmd"><code id="cmd-mac-code">git clone https://github.com/hwycheumgc/morning-standup.git
+cd morning-standup
+npm install
+node server.js</code></pre>
+            </div>
+
+            <div class="cmd-panel" id="cmd-linux" role="tabpanel" aria-labelledby="tab-linux" tabindex="0" hidden>
+              <button class="copy-btn" type="button" data-copy="cmd-linux-code" aria-label="Copy the Linux commands">
+                Copy
+              </button>
+              <pre class="cmd"><code id="cmd-linux-code">git clone https://github.com/hwycheumgc/morning-standup.git
+cd morning-standup
+npm install
+node server.js</code></pre>
+            </div>
+
+            <div class="cmd-panel" id="cmd-windows" role="tabpanel" aria-labelledby="tab-windows" tabindex="0" hidden>
+              <button class="copy-btn" type="button" data-copy="cmd-windows-code" aria-label="Copy the Windows PowerShell commands">
+                Copy
+              </button>
+              <pre class="cmd"><code id="cmd-windows-code">git clone https://github.com/hwycheumgc/morning-standup.git
+cd morning-standup
+npm install
+node server.js</code></pre>
+            </div>
+
+            <div class="terminal-foot">
+              <span>Paste the whole block, or one line at a time.</span>
+              <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
+            </div>
+          </div>
+
+          <div class="run-card">
+            <p>
+              When the server prints that it is listening, open
+              <strong>http://localhost:3000</strong>
+            </p>
+            <p class="run-hint">
+              Set <code>PORT</code> or <code>HOST</code> before <code>node server.js</code> to change
+              the listener. The database is created on first run at
+              <code>data/humor-calendar.db</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="desktop-title">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">PWA install</p>
+              <h2 id="desktop-title">Make it a desktop app.</h2>
+            </div>
+            <p class="section-sub">
+              You are installing a web app, not an app-store package. Open
+              <a href="./app/">the app</a>, choose <strong>Install App</strong> in its header, then
+              use the browser’s install flow. The legacy local server at
+              <code>http://localhost:3000</code> installs the same way while it is running.
+            </p>
+          </div>
+
+          <div class="install-grid">
+            <article class="install-card">
+              <div class="install-card-head">
+                <h3>Chrome &amp; Edge</h3>
+                <span class="install-tag">Install App</span>
+              </div>
+              <ol class="steps">
+                <li>Open <a href="./app/">the app</a> in Chrome or Edge.</li>
+                <li>
+                  Click the install icon in the address bar, or open the browser menu →
+                  <em>Cast, save, and share</em> → <em>Install page as app</em>.
+                </li>
+                <li>
+                  Confirm <em>Install</em>. Morning Standup opens in its own window with a desktop
+                  or taskbar icon.
+                </li>
+              </ol>
+              <p class="install-note">
+                On some Chrome versions the menu entry reads <em>Install…</em> or
+                <em>Install Morning Standup</em>. The install icon only appears once the app shell
+                has loaded.
+              </p>
+            </article>
+
+            <article class="install-card">
+              <div class="install-card-head">
+                <h3>Safari on macOS</h3>
+                <span class="install-tag">Add to Dock</span>
+              </div>
+              <ol class="steps">
+                <li>Open <a href="./app/">the app</a> in Safari 17 or newer.</li>
+                <li>Choose <em>File</em> → <em>Add to Dock</em>.</li>
+                <li>
+                  Name it <em>Morning Standup</em> and click <em>Add</em>. It appears in the Dock
+                  and opens as its own app.
+                </li>
+              </ol>
+              <p class="install-note">
+                The Dock icon points at the app URL, so the hosted app opens without running
+                anything local. If you install the legacy server instead,
+                <code>node server.js</code> must be running. Safari on iPhone or iPad uses
+                <em>Share</em> → <em>Add to Home Screen</em> instead.
+              </p>
+            </article>
+          </div>
+
+          <div class="why-local">
+            <p class="eyebrow">Why local?</p>
+            <h2>Your calendar is not a multi-tenant product.</h2>
+            <p>
+              Morning Standup has no multi-tenant backend. The v2 app keeps your calendar in this
+              browser’s IndexedDB and exports a JSON backup you can copy anywhere; the legacy v1.0.2
+              server keeps the same data in a single SQLite file on your disk. Where your calendar
+              lives stays your decision.
+            </p>
+            <ul class="why-list">
+              <li>
+                <strong>Feed URLs and events stay on your device.</strong> They live in browser
+                storage (or local SQLite with the legacy server), not in someone else’s account,
+                and never reach a hosted database shared with other tenants.
+              </li>
+              <li>
+                <strong>Feed fetching is explicit.</strong> The browser app asks the calendar host
+                directly and surfaces CORS failures so you can import the file instead; the legacy
+                server only fetches HTTPS URLs, rejects private and local network targets, and caps
+                response size and redirects.
+              </li>
+              <li>
+                <strong>No accounts, no telemetry.</strong> There is no sign-up, no analytics script
+                and no tracking layer to opt out of. The app cannot report on you because it has
+                nowhere to report to.
+              </li>
+              <li>
+                <strong>You own the lifecycle.</strong> Export a full JSON backup from the app,
+                delete the browser data to reset, or stop the legacy server and the app is simply
+                gone.
+              </li>
+            </ul>
+            <p class="tradeoff">
+              The trade-off is real: no multi-device sync and no shared team workspace. The browser
+              app keeps data in the browser profile that installed it, so export a backup before
+              switching browsers or machines; the legacy server keeps it on the machine running
+              <code>node server.js</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="index.html" aria-label="Morning Standup — home">
+              <span class="brand-mark" aria-hidden="true"></span>
+              <span class="brand-copy">
+                <strong>Morning Standup</strong>
+                <span>Local-first work calendar</span>
+              </span>
+            </a>
+            <p>
+              A daily standup, calendar and comic briefing that runs on the machine you already
+              own. Built for the working week.
+            </p>
+          </div>
+
+          <nav class="footer-col" aria-label="Site">
+            <h2>Site</h2>
+            <ul>
+              <li><a href="index.html">Product</a></li>
+              <li><a href="demo.html">Browser demo</a></li>
+              <li><a href="install.html">Installation guide</a></li>
+            </ul>
+          </nav>
+
+          <nav class="footer-col" aria-label="Project">
+            <h2>Project</h2>
+            <ul>
+              <li>
+                <a href="https://github.com/hwycheumgc/morning-standup" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+              </li>
+              <li>
+                <a href="https://github.com/hwycheumgc/morning-standup/issues" target="_blank" rel="noopener noreferrer">Feedback &amp; Issues ↗</a>
+              </li>
+              <li>
+                <a href="https://github.com/hwycheumgc/morning-standup#readme" target="_blank" rel="noopener noreferrer">README ↗</a>
+              </li>
+              <li>
+                <a href="https://github.com/hwycheumgc/morning-standup/releases" target="_blank" rel="noopener noreferrer">Releases ↗</a>
+              </li>
+              <li>
+                <a href="https://github.com/hwycheumgc/morning-standup/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT license ↗</a>
+              </li>
+            </ul>
+          </nav>
+
+          <div class="footer-col">
+            <h2>This site</h2>
+            <p>
+              Static HTML, CSS and vanilla JavaScript. No analytics, no cookies, no third-party
+              requests — the only server involved is the one you run.
+            </p>
+          </div>
+        </div>
+
+        <p class="footer-base">
+          <span>Morning Standup · MIT licensed · Node.js 22.5 or newer</span>
+          <span>No accounts · no telemetry</span>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
